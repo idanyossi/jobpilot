@@ -1,0 +1,86 @@
+# Task runner for JobPilot: https://taskfile.dev
+#
+# These tasks are the single source of truth for every check. You run them
+# locally, and CI (.github/workflows/ci.yml) runs the same tasks.
+#
+#   task --list   show every task with its description
+#   task ci       run everything CI runs
+#
+# To add a check: add a task under its area (backend:*, frontend:*, ...), call
+# it from that area's aggregate task, and, for a new area, add an aggregate
+# task, call it from `ci`, and add a CI job behind `ci-ok`.
+
+version: "3"
+
+vars:
+  # The race detector needs cgo and a C compiler. CI runners (Linux) have
+  # both; many dev machines (e.g. Windows without gcc) don't. So -race is on
+  # only when the standard CI environment variable is set.
+  GO_TEST_FLAGS: '{{if .CI}}-race{{end}}'
+
+tasks:
+  default:
+    desc: List all tasks
+    silent: true
+    cmds:
+      - task --list
+
+  ci:
+    desc: Run every check CI runs (backend, then frontend)
+    cmds:
+      - task: backend
+      - task: frontend
+
+  # ---------------------------------------------------------------- backend
+
+  backend:
+    desc: Run all backend checks (vet, test)
+    cmds:
+      - task: backend:vet
+      - task: backend:test
+
+  backend:vet:
+    desc: Run go vet on the backend
+    dir: backend
+    cmds:
+      - go vet ./...
+
+  backend:test:
+    desc: Run backend tests (DB integration tests run when DATABASE_URL is set; -race in CI)
+    dir: backend
+    cmds:
+      - go test {{.GO_TEST_FLAGS}} ./...
+
+  # --------------------------------------------------------------- frontend
+
+  frontend:
+    desc: Run all frontend checks (install, lint, build)
+    cmds:
+      - task: frontend:lint
+      - task: frontend:build
+
+  frontend:install:
+    desc: Install frontend dependencies from the lockfile (npm ci); skipped when up to date
+    dir: frontend
+    run: once
+    sources:
+      - package.json
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm ci
+
+  frontend:lint:
+    desc: Lint the frontend with oxlint
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run lint
+
+  frontend:build:
+    desc: Type-check and build the frontend (tsc -b + vite build)
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run build

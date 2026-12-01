@@ -8,7 +8,7 @@ A job-search copilot. JobPilot reads your resume and the job postings you save, 
 
 ## Stack
 
-- **Backend:** Go 1.25, chi, pgx
+- **Backend:** Go 1.27, chi, pgx
 - **Database:** Postgres 17 + pgvector (relational data and embeddings in one place)
 - **Frontend:** React 19 + TypeScript + Vite
 - **AI:** retrieval-augmented generation over your own documents, with your own API key (encrypted at rest with AES-256-GCM)
@@ -17,7 +17,7 @@ Architecture and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Run locally
 
-Prerequisites: Go 1.25+, Node 22+, Docker.
+Prerequisites: Go 1.27+, Node 22+, Docker, [go-task](#install-go-task-once).
 
 ```bash
 # 1. Start Postgres + pgvector
@@ -38,12 +38,41 @@ npm run dev
 
 Open http://localhost:5173. The status card should show `API: ok`.
 
-## Tests
+## Checks and tests
+
+Every check is a [Task](https://taskfile.dev) (go-task) command defined in [`Taskfile.yml`](Taskfile.yml). CI runs exactly the same tasks, so if `task ci` passes locally, CI should too.
+
+### Install go-task (once)
+
+| OS | Command |
+| --- | --- |
+| Windows | `winget install Task.Task` (or `scoop install task`, `choco install go-task`) |
+| macOS | `brew install go-task` |
+| Linux | `snap install task --classic`, or `sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin` |
+| Any (with Go) | `go install github.com/go-task/task/v3/cmd/task@latest` |
+
+Check it with `task --version`.
+
+### Run the checks
 
 ```bash
-cd backend && go test ./...      # DB integration tests run when DATABASE_URL is set
-cd frontend && npm run lint && npm run build
+task --list          # every task with a short description
+task ci              # everything CI runs: backend, then frontend
+
+task backend         # go vet + go test
+task backend:vet
+task backend:test    # DB integration tests run when DATABASE_URL is set, and skip otherwise
+
+task frontend        # npm ci (only when the lockfile changed), lint, build
+task frontend:lint
+task frontend:build
 ```
+
+Run them from the repo root (or any folder inside it). In CI (where `CI` is set), `backend:test` also enables Go's race detector. It is off locally because it needs cgo and a C compiler.
+
+### CI
+
+One workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request and every push to `main`, with one job per area. The `ci-ok` job is green only when every other job succeeded, and it's the only check `main` requires.
 
 ## Project layout
 

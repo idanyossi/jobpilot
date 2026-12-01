@@ -1,0 +1,43 @@
+# JobPilot
+
+JobPilot helps a job seeker decide which jobs to apply to, tailor their resume to each one using only their real background, and keep track of every application.
+
+## Language
+
+### The job seeker's background
+
+**Experience**:
+Everything the user has given JobPilot about themselves (resume, project write-ups); the only source JobPilot may draw on when it describes the user.
+_Avoid_: Profile, background, user data
+
+### Jobs and fit
+
+**Job posting**:
+An advertisement for an open role, published by a company and saved by the user.
+_Avoid_: Job, listing, opening, vacancy
+
+**Match**:
+How well a **Job posting** fits the user's **Experience**, expressed as a **Match score** and its **Match reasons**.
+_Avoid_: Fit, compatibility, rating
+
+**Match score**:
+A number from 0 to 100 summarising a **Match**.
+_Avoid_: Fit score, rating, percentage
+
+**Match reason**:
+One statement explaining part of a **Match**, always citing the piece of **Experience** it rests on.
+_Avoid_: Explanation, justification
+
+**Tailored bullet**:
+A resume line rewritten for one **Job posting**, always citing the **Experience** it came from.
+_Avoid_: Generated bullet, AI bullet, suggestion
+
+### Applying
+
+**Application**:
+The fact that the user applied to a specific **Job posting**; it has exactly one **Application status** at a time.
+_Avoid_: Submission, candidacy
+
+**Application status**:
+Where an **Application** stands: applied, next round, offer, rejected, or withdrawn.
+_Avoid_: Stage, state, phase

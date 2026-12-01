@@ -2,18 +2,16 @@ package db
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
+
+	"github.com/idanyossi/jobpilot/backend/internal/testdb"
 )
 
 // Integration test: runs only when DATABASE_URL points at a Postgres with pgvector
 // (docker compose locally, a service container in CI).
 func TestMigrateIsIdempotent(t *testing.T) {
-	url := os.Getenv("DATABASE_URL")
-	if url == "" {
-		t.Skip("DATABASE_URL not set; skipping integration test")
-	}
+	url := testdb.URL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 

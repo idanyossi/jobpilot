@@ -10,11 +10,11 @@ import (
 // already present in the environment. Blank lines and # comments are ignored;
 // surrounding single or double quotes on values are stripped.
 func loadDotEnv(path string) error {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path is the operator-supplied .env location
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
@@ -32,7 +32,9 @@ func loadDotEnv(path string) error {
 			val = val[1 : len(val)-1]
 		}
 		if _, exists := os.LookupEnv(key); !exists {
-			os.Setenv(key, val)
+			if err := os.Setenv(key, val); err != nil {
+				return err
+			}
 		}
 	}
 	return sc.Err()

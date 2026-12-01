@@ -64,6 +64,16 @@ jobs:
         with:
           version: 3.x
       - run: task frontend
+      # Also on failure, so a red run still shows what the tests covered.
+      - name: Coverage summary
+        if: ${{ !cancelled() && hashFiles('frontend/coverage/coverage.txt') != '' }}
+        run: |
+          {
+            echo "### Frontend coverage"
+            echo '```'
+            cat frontend/coverage/coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # The only required status check. It is green only when every job in `needs`
   # succeeded: a failed, cancelled or skipped job turns it red (fail closed).

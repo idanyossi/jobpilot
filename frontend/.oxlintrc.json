@@ -1,8 +1,25 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "oxc"],
+  // Prettier owns formatting. The style category (where oxlint keeps its
+  // formatting-adjacent rules) stays off, and the rules eslint-config-prettier
+  // disables because they fight Prettier are switched off by name, so turning
+  // a category on later can't bring them back.
+  "categories": {
+    "style": "off"
+  },
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+
+    "eslint/arrow-body-style": "off",
+    "eslint/curly": "off",
+    "eslint/no-nested-ternary": "off",
+    "eslint/no-unexpected-multiline": "off",
+    "eslint/prefer-arrow-callback": "off",
+    "react/jsx-curly-brace-presence": "off",
+    "unicorn/empty-brace-spaces": "off",
+    "unicorn/no-nested-ternary": "off",
+    "unicorn/number-literal-case": "off"
   }
 }

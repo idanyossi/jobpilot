@@ -54,9 +54,12 @@ tasks:
   # --------------------------------------------------------------- frontend
 
   frontend:
-    desc: Run all frontend checks (install, lint, build)
+    desc: Run all frontend checks (format, lint, typecheck, test, build)
     cmds:
+      - task: frontend:format
       - task: frontend:lint
+      - task: frontend:typecheck
+      - task: frontend:test
       - task: frontend:build
 
   frontend:install:
@@ -71,6 +74,13 @@ tasks:
     cmds:
       - npm ci
 
+  frontend:format:
+    desc: Check frontend formatting with Prettier (fix with `npm run format` in frontend/)
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run format:check
+
   frontend:lint:
     desc: Lint the frontend with oxlint
     dir: frontend
@@ -78,8 +88,22 @@ tasks:
     cmds:
       - npm run lint
 
+  frontend:typecheck:
+    desc: Type-check the frontend (tsc -b, no emit)
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run typecheck
+
+  frontend:test:
+    desc: Run frontend tests (Vitest, jsdom) with coverage
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run test -- --coverage
+
   frontend:build:
-    desc: Type-check and build the frontend (tsc -b + vite build)
+    desc: Build the frontend for production (vite build)
     dir: frontend
     deps: [frontend:install]
     cmds:

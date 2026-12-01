@@ -36,6 +36,37 @@ tasks:
       - task: e2e
       - task: docker
 
+  setup:
+    desc: One-time setup after cloning (git hooks, frontend and root dependencies, Playwright browsers, Go tools)
+    cmds:
+      - task: setup:hooks
+      - task: e2e:install
+      - task: setup:go-tools
+
+  setup:hooks:
+    desc: Install the Lefthook pre-commit hook into .git/hooks (config in lefthook.yml)
+    deps: [tooling:install]
+    cmds:
+      - npx --no-install lefthook install
+
+  setup:go-tools:
+    desc: Pre-build the pinned Go tools (golangci-lint, govulncheck) so the first check or commit is not slow
+    dir: backend
+    cmds:
+      - go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}} version
+      - go run golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}} -version
+
+  tooling:install:
+    desc: Install the repo-level dev tools (Lefthook) from the root lockfile (npm ci); skipped when up to date
+    run: once
+    sources:
+      - package.json
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm ci
+
   # ---------------------------------------------------------------- backend
 
   backend:

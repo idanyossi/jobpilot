@@ -5,6 +5,16 @@
 version: 2
 
 updates:
+  # Root package.json holds the dev tooling (Lefthook), not the app.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
   - package-ecosystem: npm
     directory: /frontend
     schedule:

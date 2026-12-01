@@ -1,0 +1,38 @@
+# Git pre-commit hook, installed by `task setup` (which runs `lefthook install`).
+#
+# Only staged files are checked, and nothing here runs tests (CI does that).
+# Formatters fix what they can and re-stage the fixed files, so the commit
+# holds the formatted version. Lint findings that remain block the commit.
+
+# The tools come from the frontend/ and root node_modules, installed by `task setup`.
+# --no-install makes a missing tool fail the commit instead of downloading one.
+
+pre-commit:
+  parallel: false
+  commands:
+    go-fmt:
+      priority: 1
+      glob: "backend/**/*.go"
+      run: gofmt -w {staged_files}
+      stage_fixed: true
+
+    go-lint:
+      priority: 2
+      glob: "backend/**/*.go"
+      root: backend/
+      # golangci-lint takes packages, not files, so pass each changed directory.
+      run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run $(for f in {staged_files}; do dirname "./$f"; done | sort -u)
+
+    frontend-prettier:
+      priority: 3
+      root: frontend/
+      glob: "*"
+      run: npx --no-install prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    frontend-oxlint:
+      priority: 4
+      root: frontend/
+      glob: "*"
+      run: npx --no-install oxlint --fix --deny-warnings {staged_files}
+      stage_fixed: true

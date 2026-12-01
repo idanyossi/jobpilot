@@ -20,19 +20,21 @@ Architecture and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 Prerequisites: Go 1.27+, Node 22+, Docker, [go-task](#install-go-task-once).
 
 ```bash
-# 1. Start Postgres + pgvector
+# 1. One-time setup: git hooks, frontend and root dependencies, Playwright browsers, Go tools
+task setup
+
+# 2. Start Postgres + pgvector
 docker compose up -d
 
-# 2. Configure the backend (then set JOBPILOT_MASTER_KEY in .env, see the comment there)
+# 3. Configure the backend (then set JOBPILOT_MASTER_KEY in .env, see the comment there)
 cp .env.example .env
 
-# 3. Run the API (applies migrations on startup) on :8080
+# 4. Run the API (applies migrations on startup) on :8080
 cd backend
 go run ./cmd/api
 
-# 4. In another terminal, run the frontend on :5173
+# 5. In another terminal, run the frontend on :5173
 cd frontend
-npm install
 npm run dev
 ```
 
@@ -69,6 +71,10 @@ task frontend:build
 ```
 
 Run them from the repo root (or any folder inside it). In CI (where `CI` is set), `backend:test` also enables Go's race detector. It is off locally because it needs cgo and a C compiler.
+
+### Pre-commit hook
+
+`task setup` installs a [Lefthook](https://lefthook.dev) pre-commit hook ([`lefthook.yml`](lefthook.yml)). On each commit it checks only the staged files: `gofmt` and `golangci-lint` for changed Go packages, and Prettier and oxlint for staged frontend files. Formatters fix what they can and re-stage the result, so the commit holds the formatted file. Lint findings that remain block the commit. The hook runs no tests. Lefthook and its config are repo-level dev tooling (`package.json` at the root), so nothing is installed system-wide.
 
 ### CI
 

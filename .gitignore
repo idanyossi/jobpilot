@@ -13,6 +13,9 @@ coverage.out
 node_modules/
 frontend/dist/
 
+# Task runner checksum cache
+.task/
+
 # editors / OS
 .vscode/
 .idea/

@@ -29,10 +29,11 @@ tasks:
       - task --list
 
   ci:
-    desc: Run every check CI runs (backend, frontend, docker; docker needs a running Docker daemon)
+    desc: Run every check CI runs (backend, frontend, e2e, docker; docker needs a running Docker daemon)
     cmds:
       - task: backend
       - task: frontend
+      - task: e2e
       - task: docker
 
   # ---------------------------------------------------------------- backend
@@ -194,3 +195,25 @@ tasks:
         docker logs jobpilot-api-smoke
         echo "health check failed" >&2
         exit 1
+
+  # -------------------------------------------------------------------- e2e
+
+  e2e:
+    desc: Run all browser checks (Playwright in Chromium, Firefox, WebKit; axe in Chromium)
+    cmds:
+      - task: e2e:test
+
+  e2e:install:
+    desc: Download the Playwright browsers (large; CI also installs OS packages)
+    dir: frontend
+    deps: [frontend:install]
+    run: once
+    cmds:
+      - npx playwright install {{if .CI}}--with-deps{{end}} chromium firefox webkit
+
+  e2e:test:
+    desc: Run the Playwright tests (starts the Vite dev server itself)
+    dir: frontend
+    deps: [e2e:install]
+    cmds:
+      - npx playwright test

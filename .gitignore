@@ -24,3 +24,11 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/

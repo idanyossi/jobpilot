@@ -75,12 +75,37 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: jobpilot
+          POSTGRES_PASSWORD: jobpilot
+          POSTGRES_DB: jobpilot
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobpilot"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.x
+      # Builds the image (never pushed), runs it against the Postgres service
+      # above and requires /api/health to answer ok.
+      - run: task docker
+
   # The only required status check. It is green only when every job in `needs`
   # succeeded: a failed, cancelled or skipped job turns it red (fail closed).
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [backend, frontend]
+    needs: [backend, frontend, docker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

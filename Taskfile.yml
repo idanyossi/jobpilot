@@ -29,10 +29,11 @@ tasks:
       - task --list
 
   ci:
-    desc: Run every check CI runs (backend, then frontend)
+    desc: Run every check CI runs (backend, frontend, docker; docker needs a running Docker daemon)
     cmds:
       - task: backend
       - task: frontend
+      - task: docker
 
   # ---------------------------------------------------------------- backend
 
@@ -148,3 +149,48 @@ tasks:
     deps: [frontend:install]
     cmds:
       - npm run build
+
+  # ----------------------------------------------------------------- docker
+  # Needs a running Docker daemon (Docker Desktop locally; preinstalled in CI).
+
+  docker:
+    desc: Run all docker checks (build, smoke); needs Docker
+    cmds:
+      - task: docker:build
+      - task: docker:smoke
+
+  docker:build:
+    desc: Build the backend image as jobpilot-api:ci (no push); needs Docker
+    cmds:
+      - docker build -t jobpilot-api:ci backend
+
+  docker:smoke:
+    desc: Run the image against Postgres and require /api/health to answer ok; needs Docker and a database
+    deps: [docker:build]
+    vars:
+      # Reached from inside the container; host.docker.internal works on Docker
+      # Desktop and, via --add-host, on Linux. Defaults to the docker-compose db.
+      SMOKE_DATABASE_URL: '{{.SMOKE_DATABASE_URL | default "postgres://jobpilot:jobpilot@host.docker.internal:5432/jobpilot?sslmode=disable"}}'
+    cmds:
+      - cmd: docker rm -f jobpilot-api-smoke
+        ignore_error: true
+        silent: true
+      - defer: docker rm -f jobpilot-api-smoke
+      - >-
+        docker run -d --name jobpilot-api-smoke
+        --add-host=host.docker.internal:host-gateway
+        -p 18080:8080
+        -e DATABASE_URL="{{.SMOKE_DATABASE_URL}}"
+        -e JOBPILOT_MASTER_KEY=YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
+        jobpilot-api:ci
+      - |
+        for i in $(seq 1 30); do
+          if out=$(curl -fsS http://localhost:18080/api/health 2>/dev/null); then
+            echo "health: $out"
+            case "$out" in *\"status\":\"ok\"*) exit 0 ;; esac
+          fi
+          sleep 1
+        done
+        docker logs jobpilot-api-smoke
+        echo "health check failed" >&2
+        exit 1

@@ -1,3 +1,1 @@
-export function bad() {
-  debugger
-}
+export const bad: number = 'x'

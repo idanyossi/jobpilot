@@ -21,6 +21,7 @@ type Embedder interface {
 // Identical texts get identical vectors; it has no semantic meaning.
 type FakeEmbedder struct{}
 
+// Embed implements Embedder.
 func (FakeEmbedder) Embed(_ context.Context, texts []string) ([][]float32, error) {
 	out := make([][]float32, len(texts))
 	for i, t := range texts {
@@ -35,7 +36,7 @@ func hashVector(s string, dim int) []float32 {
 	var norm float64
 	for i := range v {
 		h := sha256.Sum256(append(seed[:], byte(i), byte(i>>8)))
-		x := float64(int32(binary.LittleEndian.Uint32(h[:4]))) / math.MaxInt32
+		x := float64(binary.LittleEndian.Uint32(h[:4]))/math.MaxUint32*2 - 1 // in [-1, 1]
 		v[i] = float32(x)
 		norm += x * x
 	}

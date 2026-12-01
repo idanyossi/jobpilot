@@ -16,6 +16,9 @@ vars:
   # The race detector needs cgo and a C compiler. CI runners (Linux) have
   # both; many dev machines (e.g. Windows without gcc) don't. So -race is on
   # only when the standard CI environment variable is set.
+  # Pinned dev tools, run with `go run` so nothing is installed system-wide.
+  GOLANGCI_LINT_VERSION: v2.15.0
+  GOVULNCHECK_VERSION: v1.10.0
   GO_TEST_FLAGS: '{{if .CI}}-race{{end}}'
 
 tasks:
@@ -34,10 +37,25 @@ tasks:
   # ---------------------------------------------------------------- backend
 
   backend:
-    desc: Run all backend checks (vet, test)
+    desc: Run all backend checks (fmt, vet, lint, test, vuln)
     cmds:
+      - task: backend:fmt
       - task: backend:vet
+      - task: backend:lint
       - task: backend:test
+      - task: backend:vuln
+
+  backend:fmt:
+    desc: Fail if any Go file is not gofmt-formatted (fix with `gofmt -w .`)
+    dir: backend
+    cmds:
+      - |
+        unformatted=$(gofmt -l .)
+        if [ -n "$unformatted" ]; then
+          echo "These files are not gofmt-formatted:"
+          echo "$unformatted"
+          exit 1
+        fi
 
   backend:vet:
     desc: Run go vet on the backend
@@ -45,11 +63,33 @@ tasks:
     cmds:
       - go vet ./...
 
-  backend:test:
-    desc: Run backend tests (DB integration tests run when DATABASE_URL is set; -race in CI)
+  backend:lint:
+    desc: Run golangci-lint (config in backend/.golangci.yml)
     dir: backend
     cmds:
-      - go test {{.GO_TEST_FLAGS}} ./...
+      - go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}} run
+
+  backend:test:
+    desc: Run backend tests with coverage (DB tests need DATABASE_URL, and fail without it in CI; -race in CI)
+    dir: backend
+    cmds:
+      - go test {{.GO_TEST_FLAGS}} -count=1 -coverprofile=coverage.out ./...
+      - go tool cover -func=coverage.out | tail -n 1
+      - |
+        if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          {
+            echo "### Backend test coverage"
+            echo '```'
+            go tool cover -func=coverage.out
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+  backend:vuln:
+    desc: Scan backend dependencies and stdlib for known vulnerabilities (govulncheck)
+    dir: backend
+    cmds:
+      - go run golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}} ./...
 
   # --------------------------------------------------------------- frontend
 

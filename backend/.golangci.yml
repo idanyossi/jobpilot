@@ -1,0 +1,15 @@
+version: "2"
+
+linters:
+  # Defaults (errcheck, govet, ineffassign, staticcheck, unused) stay on.
+  enable:
+    - gosec
+    - errorlint
+    - revive
+    - bodyclose
+    - noctx
+    - sqlclosecheck
+    - rowserrcheck
+formatters:
+  enable:
+    - gofmt

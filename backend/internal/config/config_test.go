@@ -40,10 +40,12 @@ func TestLoadReportsAllErrors(t *testing.T) {
 func TestDotEnvDoesNotOverride(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".env")
-	os.WriteFile(path, []byte("# comment\nJP_TEST_A=\"from-file\"\nJP_TEST_B=file\n"), 0o600)
+	if err := os.WriteFile(path, []byte("# comment\nJP_TEST_A=\"from-file\"\nJP_TEST_B=file\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("JP_TEST_B", "from-env")
-	os.Unsetenv("JP_TEST_A")
-	t.Cleanup(func() { os.Unsetenv("JP_TEST_A") })
+	_ = os.Unsetenv("JP_TEST_A")
+	t.Cleanup(func() { _ = os.Unsetenv("JP_TEST_A") })
 
 	if err := loadDotEnv(path); err != nil {
 		t.Fatal(err)

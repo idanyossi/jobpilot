@@ -1,0 +1,34 @@
+# Dependabot version updates. Security fixes are raised separately (repository
+# setting: automated security fixes), not by this file.
+# Per ecosystem: minor and patch updates share one weekly PR; major updates
+# are not grouped, so each arrives as its own PR for individual review.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Also covers the SHA pins in .github/workflows/*.yml.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

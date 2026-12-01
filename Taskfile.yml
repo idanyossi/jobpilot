@@ -16,6 +16,9 @@ vars:
   # The race detector needs cgo and a C compiler. CI runners (Linux) have
   # both; many dev machines (e.g. Windows without gcc) don't. So -race is on
   # only when the standard CI environment variable is set.
+  # Pinned dev tools, run with `go run` so nothing is installed system-wide.
+  GOLANGCI_LINT_VERSION: v2.15.0
+  GOVULNCHECK_VERSION: v1.10.0
   GO_TEST_FLAGS: '{{if .CI}}-race{{end}}'
 
 tasks:
@@ -26,18 +29,35 @@ tasks:
       - task --list
 
   ci:
-    desc: Run every check CI runs (backend, then frontend)
+    desc: Run every check CI runs (backend, frontend, e2e, docker; docker needs a running Docker daemon)
     cmds:
       - task: backend
       - task: frontend
+      - task: e2e
+      - task: docker
 
   # ---------------------------------------------------------------- backend
 
   backend:
-    desc: Run all backend checks (vet, test)
+    desc: Run all backend checks (fmt, vet, lint, test, vuln)
     cmds:
+      - task: backend:fmt
       - task: backend:vet
+      - task: backend:lint
       - task: backend:test
+      - task: backend:vuln
+
+  backend:fmt:
+    desc: Fail if any Go file is not gofmt-formatted (fix with `gofmt -w .`)
+    dir: backend
+    cmds:
+      - |
+        unformatted=$(gofmt -l .)
+        if [ -n "$unformatted" ]; then
+          echo "These files are not gofmt-formatted:"
+          echo "$unformatted"
+          exit 1
+        fi
 
   backend:vet:
     desc: Run go vet on the backend
@@ -45,18 +65,43 @@ tasks:
     cmds:
       - go vet ./...
 
-  backend:test:
-    desc: Run backend tests (DB integration tests run when DATABASE_URL is set; -race in CI)
+  backend:lint:
+    desc: Run golangci-lint (config in backend/.golangci.yml)
     dir: backend
     cmds:
-      - go test {{.GO_TEST_FLAGS}} ./...
+      - go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}} run
+
+  backend:test:
+    desc: Run backend tests with coverage (DB tests need DATABASE_URL, and fail without it in CI; -race in CI)
+    dir: backend
+    cmds:
+      - go test {{.GO_TEST_FLAGS}} -count=1 -coverprofile=coverage.out ./...
+      - go tool cover -func=coverage.out | tail -n 1
+      - |
+        if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          {
+            echo "### Backend test coverage"
+            echo '```'
+            go tool cover -func=coverage.out
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+  backend:vuln:
+    desc: Scan backend dependencies and stdlib for known vulnerabilities (govulncheck)
+    dir: backend
+    cmds:
+      - go run golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}} ./...
 
   # --------------------------------------------------------------- frontend
 
   frontend:
-    desc: Run all frontend checks (install, lint, build)
+    desc: Run all frontend checks (format, lint, typecheck, test, build)
     cmds:
+      - task: frontend:format
       - task: frontend:lint
+      - task: frontend:typecheck
+      - task: frontend:test
       - task: frontend:build
 
   frontend:install:
@@ -71,6 +116,13 @@ tasks:
     cmds:
       - npm ci
 
+  frontend:format:
+    desc: Check frontend formatting with Prettier (fix with `npm run format` in frontend/)
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run format:check
+
   frontend:lint:
     desc: Lint the frontend with oxlint
     dir: frontend
@@ -78,9 +130,90 @@ tasks:
     cmds:
       - npm run lint
 
+  frontend:typecheck:
+    desc: Type-check the frontend (tsc -b, no emit)
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run typecheck
+
+  frontend:test:
+    desc: Run frontend tests (Vitest, jsdom) with coverage
+    dir: frontend
+    deps: [frontend:install]
+    cmds:
+      - npm run test -- --coverage
+
   frontend:build:
-    desc: Type-check and build the frontend (tsc -b + vite build)
+    desc: Build the frontend for production (vite build)
     dir: frontend
     deps: [frontend:install]
     cmds:
       - npm run build
+
+  # ----------------------------------------------------------------- docker
+  # Needs a running Docker daemon (Docker Desktop locally; preinstalled in CI).
+
+  docker:
+    desc: Run all docker checks (build, smoke); needs Docker
+    cmds:
+      - task: docker:build
+      - task: docker:smoke
+
+  docker:build:
+    desc: Build the backend image as jobpilot-api:ci (no push); needs Docker
+    cmds:
+      - docker build -t jobpilot-api:ci backend
+
+  docker:smoke:
+    desc: Run the image against Postgres and require /api/health to answer ok; needs Docker and a database
+    deps: [docker:build]
+    vars:
+      # Reached from inside the container; host.docker.internal works on Docker
+      # Desktop and, via --add-host, on Linux. Defaults to the docker-compose db.
+      SMOKE_DATABASE_URL: '{{.SMOKE_DATABASE_URL | default "postgres://jobpilot:jobpilot@host.docker.internal:5432/jobpilot?sslmode=disable"}}'
+    cmds:
+      - cmd: docker rm -f jobpilot-api-smoke
+        ignore_error: true
+        silent: true
+      - defer: docker rm -f jobpilot-api-smoke
+      - >-
+        docker run -d --name jobpilot-api-smoke
+        --add-host=host.docker.internal:host-gateway
+        -p 18080:8080
+        -e DATABASE_URL="{{.SMOKE_DATABASE_URL}}"
+        -e JOBPILOT_MASTER_KEY=YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
+        jobpilot-api:ci
+      - |
+        for i in $(seq 1 30); do
+          if out=$(curl -fsS http://localhost:18080/api/health 2>/dev/null); then
+            echo "health: $out"
+            case "$out" in *\"status\":\"ok\"*) exit 0 ;; esac
+          fi
+          sleep 1
+        done
+        docker logs jobpilot-api-smoke
+        echo "health check failed" >&2
+        exit 1
+
+  # -------------------------------------------------------------------- e2e
+
+  e2e:
+    desc: Run all browser checks (Playwright in Chromium, Firefox, WebKit; axe in Chromium)
+    cmds:
+      - task: e2e:test
+
+  e2e:install:
+    desc: Download the Playwright browsers (large; CI also installs OS packages)
+    dir: frontend
+    deps: [frontend:install]
+    run: once
+    cmds:
+      - npx playwright install {{if .CI}}--with-deps{{end}} chromium firefox webkit
+
+  e2e:test:
+    desc: Run the Playwright tests (starts the Vite dev server itself)
+    dir: frontend
+    deps: [e2e:install]
+    cmds:
+      - npx playwright test

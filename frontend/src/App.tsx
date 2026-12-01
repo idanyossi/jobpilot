@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type Health } from './api'
 
 type State =
-  | { kind: 'loading' }
-  | { kind: 'ok'; health: Health }
-  | { kind: 'error'; message: string }
+  { kind: 'loading' } | { kind: 'ok'; health: Health } | { kind: 'error'; message: string }
 
 export default function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -27,15 +25,16 @@ export default function App() {
         {state.kind === 'loading' && <p>Checking API…</p>}
         {state.kind === 'ok' && (
           <p>
-            API: <strong className={state.health.status === 'ok' ? 'good' : 'bad'}>
+            API:{' '}
+            <strong className={state.health.status === 'ok' ? 'good' : 'bad'}>
               {state.health.status}
             </strong>
           </p>
         )}
         {state.kind === 'error' && (
           <p>
-            API: <strong className="bad">unreachable</strong> ({state.message}). Is the Go
-            server running on :8080?
+            API: <strong className="bad">unreachable</strong> ({state.message}). Is the Go server
+            running on :8080?
           </p>
         )}
       </section>

@@ -1,0 +1,83 @@
+# JobPilot Architecture
+
+JobPilot is a job-search copilot. It reads your resume and the job postings you save, scores how well each posting matches your real experience, drafts tailored resume bullets grounded in that experience, and tracks your applications by reading recruiter replies in Gmail.
+
+## High-level view
+
+```
+┌──────────────────────┐        HTTPS / JSON + SSE        ┌──────────────────────────┐
+│  Frontend (React+TS) │ ───────────────────────────────▶ │  API server (Go, cmd/api)│
+│  Vite, React Router  │                                  │  chi router, pgx         │
+└──────────────────────┘                                  └────────────┬─────────────┘
+                                                                       │ enqueue jobs
+                                                                       ▼
+┌──────────────────────┐   poll jobs table (SKIP LOCKED)  ┌──────────────────────────┐
+│ Worker (Go, cmd/     │ ◀─────────────────────────────── │  Postgres 17 + pgvector  │
+│ worker) — later      │ ───────────────────────────────▶ │  relational + embeddings │
+└─────────┬────────────┘                                  └──────────────────────────┘
+          │ user's own API key (encrypted at rest)
+          ▼
+   LLM / embedding provider, Gmail API (OAuth)
+```
+
+One database holds both relational data and vectors (pgvector). That keeps ops simple and lets a single SQL query join "chunks similar to this job posting" with "chunks that belong to this user".
+
+## Components
+
+| Component | Path | Responsibility |
+|---|---|---|
+| API server | `backend/cmd/api` | HTTP API, auth, CRUD, sync RAG queries |
+| Worker | `backend/cmd/worker` (planned) | Background jobs: embedding, Gmail sync, scheduled digests |
+| Config | `backend/internal/config` | Env-based config, validated at startup |
+| DB | `backend/internal/db` | pgx pool + embedded SQL migrations |
+| Secrets | `backend/internal/secrets` | AES-256-GCM encryption of user API keys and OAuth tokens |
+| RAG | `backend/internal/rag` | Text chunking, embedding interface, retrieval |
+| HTTP | `backend/internal/server` | Router, middleware, handlers |
+| Frontend | `frontend/` | Dashboard, application kanban, posting view, resume editor |
+
+## Data model (initial)
+
+- `users`: account, password hash, encrypted LLM API key
+- `documents`: user-owned source text (resume, project write-ups, job postings)
+- `chunks`: a document split into passages, each with an `embedding vector(1536)` and an HNSW index
+- `jobs`: saved job postings and their match score and match explanation
+- `applications`: one row per job you applied to, with status (`applied`, `next_round`, `rejected`, `offer`, `withdrawn`)
+- `application_events`: status changes and the email that caused them (audit trail)
+
+## Key flows
+
+### 1. Resume ingestion
+Upload → store the document → split into chunks → embed each chunk with the user's key → store vectors.
+
+### 2. Job match
+Save a posting → embed it → retrieve the top-k resume chunks by cosine distance → the LLM scores the match **using only the retrieved chunks** and returns reasons that cite chunk IDs.
+
+### 3. Grounded resume bullets
+For a job, retrieve the relevant experience chunks → the LLM rewrites them as bullets. Every bullet must cite a source chunk. Bullets without a citation are rejected by the server.
+
+### 4. Gmail sync (worker)
+OAuth refresh token (encrypted) → fetch new messages since the last sync → classify them (rejection / next round / other) → match each to an application → write an `application_events` row.
+
+## Security decisions
+
+- **BYO API key** is encrypted with AES-256-GCM using a master key from `JOBPILOT_MASTER_KEY`. It is never returned to the client; the UI shows only the last 4 characters.
+- **Gmail** uses OAuth with the read-only scope plus send-to-self only. During development the Google app stays in testing mode (up to 100 test users), so no Google security review is needed.
+- **Prompt injection**: email bodies and job postings are untrusted. They go to the LLM only as data, inside delimited blocks. The LLM can only return a constrained JSON schema (a label and a short reason), never actions. Side effects such as sending the digest email are performed by code, always to the account owner.
+
+## Why these choices
+
+| Choice | Alternative | Reason |
+|---|---|---|
+| Go `net/http` + chi | Gin, Echo | Close to the standard library, so learning carries over |
+| pgx | database/sql + lib/pq | Native Postgres types, faster, good pgvector support |
+| Hand-written migration runner | goose, migrate | Small and teaches embedding (`embed.FS`); can be swapped later |
+| pgvector | Qdrant, Pinecone | One database, transactional, enough for this scale |
+| Postgres-backed job queue | Redis, Kafka | No extra infrastructure; `SELECT … FOR UPDATE SKIP LOCKED` |
+
+## Roadmap
+
+1. **Foundation**: API, config, DB, migrations, auth, encrypted API key, resume upload + embedding
+2. **Job match**: save a posting, get a score with cited reasons
+3. **Gmail sync**: worker, OAuth, classification, application kanban
+4. **Grounded bullets**: tailored resume bullets with citations
+5. **Polish**: weekly digest email, analytics page, deployed demo

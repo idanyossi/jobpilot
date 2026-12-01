@@ -17,6 +17,7 @@ export default function App() {
     <main className="shell">
       <header>
         <h1>JobPilot</h1>
+        <img src="/favicon.svg" />
         <p className="tagline">Match jobs to your real experience. Track every application.</p>
       </header>
 

@@ -1,0 +1,479 @@
+# JobPilot design language
+
+This folder records how JobPilot looks, moves and speaks, and why. The author approved this plan on 2026-12-02 in ticket #24 (spec #1). Later tickets build from it without asking again. If a later change departs from it, update this file and add an entry to [CHANGELOG.md](CHANGELOG.md).
+
+Once tokens and components exist in code, the code is the source of truth and these docs explain it. A tokens document and a components document will join this README when those tickets land.
+
+## Contents
+
+- [Direction](#direction-the-reviewers-desk)
+- [Principles](#principles)
+- [Voice](#voice)
+- [Colour](#colour)
+- [Type](#type)
+- [Spacing, radius and shadow](#spacing-radius-and-shadow)
+- [Motion](#motion)
+- [The bold element](#the-bold-element-the-highlighter-and-the-pen)
+- [Landing page](#landing-page): layout, wireframes and copy for each section
+- [Demo data](#demo-data)
+
+## Direction: the reviewer's desk
+
+JobPilot's core promise is that every **Match reason** and every **Tailored bullet** points at a real line of the user's **Experience**. So the page looks like a resume that someone has reviewed carefully: cool white paper, blue-black ink, a blue ballpoint pen for actions and annotations, and a yellow highlighter that appears only where something is cited.
+
+We chose this over the common generated-page defaults (cream and terracotta, near-black with an acid accent, newspaper hairlines, rows of identical rounded cards) because it comes from the product's own idea, evidence, rather than from a style trend.
+
+## Principles
+
+1. **Highlight means evidence.** The Highlighter colour marks a line of Experience that something cites, and nothing else: no highlighted headline words, buttons or decoration. If a reader sees yellow, something is being backed up.
+2. **Spend boldness in one place.** The highlighter sweep and the pen-drawn ring around the Match score are the memorable moment. Everything around them stays quiet: start-aligned type, few borders, no decorative gradients, no card grids.
+3. **Platform first, no UI dependencies** ([ADR-0002](../adr/0002-no-ui-component-libraries.md)). Components are written in-house on native HTML: `<dialog>`, the `popover` attribute, `<details>`, real form controls, `<fieldset>` radio groups, `<meter>`-style semantics. Icons are our own inline SVG components, and fonts are self-hosted files. A UI package is added only when the browser can't do the job and we'd otherwise write 200+ lines of tricky code. Dev-only testing tools are not UI libraries.
+4. **Tokens only.** Every colour, size, space, radius, shadow and duration comes from a token defined once in the Tailwind v4 theme, with light and dark values. A raw hex value or a magic pixel number in a component is a bug.
+5. **Accessible by construction** (WCAG 2.2 AA, which covers Israeli Standard IS 5568):
+   - Colour is never the only signal.
+   - Every text pair meets AA in both themes (see the ratios below).
+   - Focus is always visible.
+   - Tap targets are at least 44 × 44 px.
+   - Reduced motion is respected.
+   - Content reflows at 375 px and at 200% zoom without sideways scrolling.
+6. **Direction-ready.** Layout uses CSS logical properties (`padding-inline`, `margin-block`, `inset-inline-start`, `border-inline-start`). Content is start-aligned, so a Hebrew page with `dir="rtl"` mirrors with no extra CSS. Nothing on the landing page is centred.
+7. **Private by default.** No third-party requests (fonts, icons and scripts are all served by us), no cookies, no analytics, no accessibility overlay widget.
+
+## Voice
+
+- **Plain and second person.** Say what JobPilot does for "you", in everyday words: "Know why a job fits you, line by line."
+- **Glossary vocabulary, written as ordinary words.** Use the [glossary](../../GLOSSARY.md) terms (experience, job posting, match, match score, match reason, tailored bullet, application, application status) in lowercase in running copy, never their *Avoid* synonyms (no "profile", "listing", "fit score", "AI bullet").
+- **Sentence case everywhere**, including buttons and headings. No all-caps labels and no eyebrow labels above headings.
+- **Buttons start with a verb and say what happens:** "Sign up", "Try the demo".
+- **No filler.** No "please", "simply", "just", "easy", "seamless", "unlock", and no exclamation marks.
+- **Honest about status.** "Accounts open soon." "Worker: in progress." "Sample data. Tal and all three companies are made up." Never imply something works when it doesn't yet.
+- **Errors say what happened and how to fix it**, in the interface's voice, without apologising.
+
+## Colour
+
+Six named colours, each with a light and a dark value, plus two derived tokens (Rule and Desk) that are not used for text.
+
+| Name | Light | Dark | Role |
+|---|---|---|---|
+| **Paper** | `#F6F7F9` | `#131823` | Page background |
+| **Sheet** | `#FFFFFF` | `#1B2130` | The Experience sheet, form fields, Job posting choices |
+| **Ink** | `#1A2130` | `#E7EAF0` | Body text, headings, the Match score number |
+| **Graphite** | `#4A5366` | `#A7AFBF` | Secondary text, captions, notes |
+| **Pen** | `#2440B3` | `#9DB0FF` | Links, primary button, focus ring, pen marks (score ring, step rings, margin note, signature stroke), the start-edge rule on cited lines |
+| **Highlighter** | `#FFE14D` | `#4F4300` | Background of a cited Experience line, only |
+| *Rule* (derived) | `#7A8396` | `#6B7489` | Borders of inputs and choices, dividers |
+| *Desk* (derived) | `#E6EAF1` | `#0C1018` | The band behind the demo, and the footer |
+
+**Why these colours:**
+- Paper is a cool white, not cream, so the page reads as printed paper under office light and avoids the warm-cream default.
+- Ink and Paper are tinted blue-black rather than neutral grey, which matches the pen.
+- Yellow was chosen over mint and pink because people read it as "marked" instantly.
+- In dark mode the Highlighter is a deep olive, so Ink text on it stays readable (8.16:1), where a bright yellow would glare.
+
+### Contrast ratios (WCAG 2.2 AA: 4.5:1 for text, 3:1 for large text and UI parts)
+
+| Text pair | Light | Dark |
+|---|---|---|
+| Ink on Paper | 15.02 | 14.73 |
+| Ink on Sheet | 16.10 | 13.33 |
+| Ink on Desk | 13.35 | 15.80 |
+| Ink on Highlighter | 12.37 | 8.16 |
+| Graphite on Paper | 7.20 | 8.06 |
+| Graphite on Sheet | 7.72 | 7.29 |
+| Graphite on Desk | 6.40 | 8.64 |
+| Pen on Paper (links) | 7.97 | 8.53 |
+| Pen on Sheet | 8.54 | 7.72 |
+| Pen on Desk | 7.08 | 9.15 |
+| Pen on Highlighter (cited-line rule, focus ring over a cited line) | 6.56 | 4.72 |
+| Paper on Pen (primary button label) | 7.97 | 8.53 |
+
+| Non-text pair (3:1 needed) | Light | Dark |
+|---|---|---|
+| Rule on Paper | 3.55 | 3.79 |
+| Rule on Sheet | 3.81 | 3.43 |
+| Rule on Desk | 3.16 | 4.07 |
+
+### Colour rules
+
+- **Never Graphite on Highlighter.** In dark mode that pair is 3.75:1, so cited lines are always set in Ink.
+- **The highlight is never the only signal.** The Highlighter fill is only about 1.3:1 against Sheet, so every cited line also carries a 3px Pen rule on its start edge and the number of the Match reason it backs (WCAG 1.4.1 and 1.4.11).
+- **Links are always underlined.** Pen against Ink is only about 1.9:1, so colour alone can't tell a link from text.
+- **No red, amber or green for scores.** The Match score is shown as a number and a word (strong, partial, weak), never as a traffic-light colour.
+- **Focus ring:** a 2px Pen outline with a 2px offset, on every interactive element.
+- **Error text** (forms, a later ticket) needs a seventh colour. Its ticket adds it with ratios and records it in the changelog.
+
+## Type
+
+Two faces from one family, **Alegreya** (serif) and **Alegreya Sans**, both by Huerta Tipográfica under the SIL Open Font License. They're self-hosted as Latin-subset woff2 files.
+
+**Why Alegreya:**
+- Both faces were drawn together from calligraphy, so the interface and the "document" share the same handwriting, and that handwriting matches the pen marks.
+- Each pairing we tried earlier clashed in some way. Atkinson Hyperlegible Next was dropped for its slashed zero and heavy-bottomed 8, which the author disliked. Figtree, a geometric face, clashed with the pen-drawn serif.
+- Alegreya has a plain zero and an evenly balanced 8.
+
+**Roles:**
+- **Alegreya** (serif): h1, h2, h3, Experience lines on the sheet, the Match score number, the pen margin note (italic) and the signature (italic).
+- **Alegreya Sans**: everything else, including body, labels, buttons, nav and the footer.
+- **Weights to ship:**
+  - Alegreya 400, 400 italic, 600 and 700. The variable font may replace these if it's smaller.
+  - Alegreya Sans 400 and 700.
+- **Hebrew:** neither face has Hebrew glyphs. The Hebrew accessibility statement uses **Noto Sans Hebrew** (SIL OFL), self-hosted and loaded only on that page. Its ticket may revisit this choice.
+
+**Figures:** Alegreya uses old-style (descending) figures by default, which suit running text. The Match score, "N out of 100" and any data use `font-variant-numeric: lining-nums tabular-nums`.
+
+### Type scale
+
+Alegreya has a small x-height, so sizes sit one step larger than usual. Set in rem, the scale follows the user's browser font size.
+
+| Token | Size (px) | Line height | Face, weight | Use |
+|---|---|---|---|---|
+| `caption` | 15 | 1.45 | Sans 400 | Notes ("Accounts open soon."), footer bottom line |
+| `small` | 17 | 1.5 | Sans 400 / 700 | Labels, buttons, nav, footer links |
+| `body` | 20 | 1.55 | Sans 400 | Running text |
+| `sheet` | 19 | 1.6 | Serif 400 | Experience lines |
+| `lead` | 24 | 1.45 | Sans 400 | Hero subhead, Match score word |
+| `h3` | 26 | 1.25 | Serif 600 | Step and trust headings |
+| `h2` | 30 → 40 | 1.15 | Serif 600 | Section headings (fluid from 375 to 1280 px) |
+| `h1` | 40 → 76 | 1.0 | Serif 700, letter-spacing −0.01em | Hero headline (fluid) |
+| `score` | 28 | 1 | Serif 600, lining figures | The number inside the 64 px pen ring |
+
+Body text is capped at 68 characters per line, and the hero lead at 60.
+
+## Spacing, radius and shadow
+
+**Spacing** uses Tailwind v4's default `--spacing: 0.25rem` (4 px), restricted to these multiples: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128 px.
+
+- **Page gutter:** 16 px on mobile, 32 px on desktop, set with `padding-inline`.
+- **Between landing sections:** 64 px on mobile, 128 px on desktop.
+- **Content max width:** 72rem (1152 px).
+
+**Radius** grows with the size and importance of the surface, rather than one value everywhere:
+
+| Token | Value | Use |
+|---|---|---|
+| `none` | 0 | Highlighted lines, single-sided rules |
+| `sm` | 4 px | Buttons, inputs, Job posting choices, diagram boxes |
+| `md` | 8 px | The Experience sheet, the tailored-bullet sample |
+| `lg` | 16 px | Reserved for the one large framed surface if a later page needs it |
+| `full` | 9999 px | The theme toggle only |
+
+**Shadow:** there is one shadow token, `sheet`, used only on paper-like surfaces lying on the desk (the Experience sheet and the tailored-bullet sample).
+- Light: `0 1px 2px rgb(26 33 48 / 0.10), 0 12px 28px -12px rgb(26 33 48 / 0.25)`
+- Dark: no shadow. Use a 1px Rule border instead.
+
+## Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `quick` | 120 ms | Hover, press, focus colour changes |
+| `base` | 200 ms | Swapping the Match score word and reasons, theme switch |
+| `mark` | 480 ms | The highlighter sweeping across one cited line; the pen ring drawing itself |
+| `stagger` | 80 ms | Delay between consecutive cited lines |
+| `ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Things arriving (sweep, ring) |
+| `ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Things swapping |
+
+- **No scroll-triggered entrances**, no section fade-ups, no hover lifts on blocks. The only motion that isn't a response to the user is the demo's first playthrough (see below).
+- **`prefers-reduced-motion: reduce`** sets every duration to 0. The highlights and the ring appear already drawn, and nothing moves.
+- **Direction-aware sweep.** The highlighter grows from the inline-start edge, so it runs right to left in RTL. Animate `background-size` with the background positioned at the inline start, and flip the position under `[dir="rtl"]`, because `transform-origin` has no logical keywords.
+
+## The bold element: the highlighter and the pen
+
+When a Job posting is selected in the demo:
+
+1. The pen ring around the Match score draws itself (`mark`, `ease-out`) while the number and the word (strong, partial or weak) change (`base`).
+2. The highlighter sweeps across each cited Experience line in turn (`mark`, `stagger` between lines). Each line gains its Pen start-edge rule and the number of the Match reason it backs.
+3. Hovering or focusing a Match reason re-marks only that reason's lines. Leaving it restores all of them.
+
+The sequence plays once by itself, the first time the demo enters the viewport, with the default posting selected. After that it plays only when the user acts.
+
+Supporting pen marks, static and drawn in Pen:
+- the ring around each "How it works" step number
+- the italic margin note beside the demo
+- the stroke under the "Built by" signature
+
+The Experience sheet is turned −0.6°, as if laid on the desk. Text inside it stays selectable and readable.
+
+## Landing page
+
+The order follows spec #1: header, hero, demo, how it works, trust, how it's built, final call to action, footer. Widths are drawn at 375 px (mobile) and 1280 px (desktop). Everything is start-aligned. The wireframes show structure only; the tables and prose below them carry the details.
+
+### Header
+
+```
+Mobile
++-----------------------------------+
+| JobPilot     (◐)  Log in  [Sign up] |
++-----------------------------------+
+
+Desktop
++----------------------------------------------------------------------------------+
+| JobPilot          How it works   How it's built   (◐ System)   Log in   [Sign up] |
++----------------------------------------------------------------------------------+
+```
+
+- A "Skip to content" link is the first focusable element, visible on focus.
+- Wordmark: "JobPilot" in Alegreya Sans 700, with no logo icon. It links to `/`.
+- Desktop shows the in-page links "How it works" and "How it's built". Mobile drops them, because the page is one scroll and it has no hamburger menu.
+- The theme toggle offers light, dark and system. On desktop it shows the current choice ("System"); on mobile it is icon-only with an accessible name. It's the only pill on the page.
+- "Log in" is a text link to `/login`; "Sign up" is the primary button to `/signup`.
+
+### Hero
+
+```
+Mobile                              Desktop
++-------------------------------+   +--------------------------------------------------------------+
+| Know why a job fits           |   | Know why a job fits you,                  (h1, max ~820 px)   |
+| you, line by line.            |   | line by line.                                                |
+|                               |   |                                                              |
+| Lead paragraph                |   | Lead paragraph (60ch)                                        |
+| [Sign up]                     |   | [Sign up]   Try the demo                                     |
+| Try the demo                  |   | Accounts open soon.                                          |
+| Accounts open soon.           |   |==== desk band with the demo starts within the first screen ==|
++-------------------------------+   +--------------------------------------------------------------+
+```
+
+| Element | Copy |
+|---|---|
+| h1 | Know why a job fits you, line by line. |
+| Lead | JobPilot reads your experience and every job posting you save, scores how well each one fits, and shows the lines of your experience behind the score. |
+| Primary button | Sign up (to `/signup`) |
+| Text link | Try the demo (jumps to the demo section) |
+| Note (`caption`) | Accounts open soon. |
+
+On desktop the top of the demo is visible in the first 1280 × 800 screen, so the highlighter is the first thing that moves.
+
+### Demo
+
+The demo sits on the full-width **Desk** band with a 1px Rule top border, with no framing box. The section id is `demo`.
+
+```
+Mobile                              Desktop
++-------------------------------+   +--------------------------------------------------------------+
+| Try it on a sample resume     |   | Try it on a sample resume                                    |
+| Intro                         |   | Intro (68ch)                                                 |
+| Sample data note              |   | Sample data note                                             |
+| Job posting                   |   | Job posting                                                  |
+| [o Kettleby Freight, Senior…] |   | [o Kettleby Freight ] [  Fernhollow Health ] [  Pebblewick ] |
+| [  Fernhollow Health, Full…]  |   |                                                              |
+| [  Pebblewick Games, iOS…]    |   | (86) Strong match              +--- Tal's experience ----+   |
+|                               |   |      Match score 86 out of 100 | |#Line 1 ######## 1   |   |
+| (86) Strong match             |   | Match reasons                  | |#Line 2 ######## 2   |   |
+|      Match score 86 out of 100|   | 1. ...                         | |#Line 3 ######## 3   |   |
+| Match reasons                 |   | 2. ...                         | | Line 4               |   |
+| 1. ...  2. ...                |   | Not in Tal's experience: ...   | |#Line 5 ######## 4   |   |
+| Not in Tal's experience: ...  |   |                                | |#Line 6 ######## 3   |   |
+| +--- Tal's experience ------+ |   | pen margin note  ~~~>          +-------------------------+   |
+| | |#Line 1 ####### 1        | |   |                                 (sheet turned -0.6°)          |
+| | ...                       | |   |                                                              |
+| +---------------------------+ |   |  (86) = pen ring   |# = Pen rule + highlighter   1 = reason  |
++-------------------------------+   +--------------------------------------------------------------+
+```
+
+**Structure:**
+- The Job posting picker is a native radio group: `<fieldset>` with `<legend>Job posting</legend>`, styled as choices on Sheet.
+  - Choices have a Rule border and `sm` radius; the selected one has a 2px Pen border.
+  - Arrow keys move between postings. Desktop lays them out in three columns, mobile stacks them.
+  - Each choice shows the company in bold and the job title beneath.
+- **Result column** (desktop 5/11 of the width):
+  - The pen ring with the score.
+  - The word in `lead` 700 (Strong match, Partial match, Weak match), with "Match score N out of 100" in Graphite beneath.
+  - "Match reasons" as a bold label, then an ordered list. A reason's number is the number shown on the Experience lines it cites.
+  - When the posting asks for something Tal lacks, a final line reads "Not in Tal's experience: …". Match reasons always cite, as the glossary requires, so gaps are never listed as Match reasons.
+- **Experience sheet** (desktop 6/11 of the width):
+  - Heading "Tal's experience" (Sans 700, `small`), then the six lines in `sheet`.
+  - Cited lines show the highlighter, the Pen start-edge rule and a superscript reason number. A line cited by two reasons shows both numbers.
+  - On mobile the sheet sits below the result.
+- **Score words** come from bands: strong is 70–100, partial is 40–69, weak is 0–39.
+- **Pen margin note:**
+  - Desktop only, under the reasons, pointing at the sheet.
+  - Set in Alegreya italic in Pen, rotated −2°: "every line is real, nothing invented".
+  - It's decorative, so it gets `aria-hidden="true"`. Its message also appears in the trust section.
+- **Live region** (`aria-live="polite"`), updated on each change: "Kettleby Freight, senior backend engineer: match score 86 out of 100, strong match, 4 match reasons."
+
+| Element | Copy |
+|---|---|
+| h2 | Try it on a sample resume |
+| Intro | Tal Arbel is a fictional backend developer. Pick a job posting to see how well it matches Tal's experience, and which lines back each reason. |
+| Note (`caption`) | Sample data. Tal and all three companies are made up. |
+| Picker legend | Job posting |
+| Sheet heading | Tal's experience |
+| Reasons label | Match reasons |
+| Gap line | Not in Tal's experience: {items, comma-separated} |
+| Margin note | every line is real, nothing invented |
+
+### How it works
+
+The section id is `how-it-works`. It's a genuine sequence (decide, then tailor, then track), so it's the one place with numbered steps, rendered as an ordered list.
+
+```
+Mobile                              Desktop
++-------------------------------+   +--------------------------------------------------------------+
+| What JobPilot does for you    |   | What JobPilot does for you                                   |
+| (1) Decide where to apply     |   | (1) Decide where…   (2) Tailor your…     (3) Track every…    |
+| text                          |   | text                text                 text                |
+| (2) Tailor your resume        |   |                     +- bullet sample -+                     |
+| text                          |   |                     | From: #line 2#  |                     |
+| +- bullet sample -----------+ |   |                     +-----------------+                     |
+| (3) Track every application   |   |                                                              |
+| text                          |   |  (n) = number in a static pen ring                           |
++-------------------------------+   +--------------------------------------------------------------+
+```
+
+| Element | Copy |
+|---|---|
+| h2 | What JobPilot does for you |
+| Step 1 h3 | Decide where to apply |
+| Step 1 text | Save a job posting and get a match score from 0 to 100, with reasons that each point at a line of your experience. |
+| Step 2 h3 | Tailor your resume |
+| Step 2 text | Get resume bullets rewritten for that posting. Each one cites the experience it came from. |
+| Step 2 sample (on Sheet, `sheet` shadow) | Cut a checkout API's response time by 80% with query indexes and caching. |
+| Sample citation (`caption`) | From: *Cut checkout API latency from 900 ms to 180 ms…* (the quoted line is highlighted, because it is evidence) |
+| Step 3 h3 | Track every application |
+| Step 3 text | Connect Gmail, and JobPilot updates each application as replies arrive: applied, next round, offer, rejected or withdrawn. |
+
+### Trust
+
+```
+Mobile                              Desktop
++-------------------------------+   +--------------------------------------------------------------+
+| Your data stays yours         |   | Your data stays yours                                        |
+| ----------------------------- |   | ------------------------------------------------------------ |
+| Your own AI key, encrypted    |   | Your own AI key…    Gmail, read-only     Nothing invented    |
+| text                          |   | text                text                 text                |
+| ----------------------------- |   |                                                              |
+| Gmail, read-only  ...         |   | This site sets no cookies and runs no analytics.             |
++-------------------------------+   +--------------------------------------------------------------+
+```
+
+Three plain statements under a single Rule divider, with no icons and no cards. On mobile each statement has its own Rule above it.
+
+| Element | Copy |
+|---|---|
+| h2 | Your data stays yours |
+| h3 | Your own AI key, encrypted |
+| Text | JobPilot runs on an API key you bring from the AI provider you choose. It's encrypted before it's stored and used only for your requests. |
+| h3 | Gmail, read-only |
+| Text | JobPilot asks for read-only access to find replies about your applications. It can't send, delete or change your email. |
+| h3 | Nothing invented |
+| Text | Every match reason and tailored bullet must cite your experience. If there's no line to point to, JobPilot doesn't say it. |
+| Closing line (Graphite) | This site sets no cookies and runs no analytics. |
+
+Every claim here must stay true. If the product changes (for example the Gmail scope), update this copy in the same PR.
+
+### How it's built
+
+The section id is `how-its-built`. It's for engineers reviewing the project.
+
+```
+Mobile                              Desktop
++-------------------------------+   +--------------------------------------------------------------+
+| How it's built                |   | How it's built                                               |
+| Intro                         |   | Intro (68ch)                                                 |
+| [Browser]                     |   | [Browser] -> [API] -> [Postgres]      | Stack                |
+|     v                         |   |              |          ^ v           | - Go with chi, pgx   |
+| [API] ...  (diagram redrawn   |   |              v          [Worker]      | - ...                |
+|  top to bottom)               |   |       [AI provider, Gmail] <-'        | Read the source on   |
+| Stack list                    |   |                                       | GitHub               |
+| Read the source on GitHub     |   |                                       |                      |
++-------------------------------+   +--------------------------------------------------------------+
+```
+
+**Rules for this section:**
+- **No version numbers in the copy or the diagram**, so it doesn't go stale while the app is built.
+- **The diagram mirrors [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Change both together**, and the ticket that builds this section re-checks it against that file.
+- **Unbuilt parts are labelled.** The worker is drawn with a dashed outline and labelled "in progress" until it ships.
+- **The diagram is an in-house inline SVG**, drawn in Ink on Sheet boxes (`sm` radius), with an accessible name and a text equivalent: the intro paragraph plus the stack list.
+- **Layout:** the diagram runs left to right on desktop (7/11 of the width) and top to bottom on mobile.
+
+| Element | Copy |
+|---|---|
+| h2 | How it's built |
+| Intro | For engineers reviewing the project. A Go API and a background worker share one Postgres database with pgvector, so one query can find the parts of your experience closest to a job posting. The React frontend uses no UI component libraries. |
+| Diagram boxes | Browser (React, TypeScript) · API (Go, chi, pgx) · Postgres (with pgvector) · Worker (Go, in progress) · AI provider, Gmail (your key, read-only) |
+| Stack label | Stack |
+| Stack list | Go with chi and pgx; Postgres with pgvector; React and TypeScript, built with Vite; Tailwind CSS, no UI component libraries; Vitest, Playwright and axe for testing |
+| Link | Read the source on GitHub |
+
+### Final call to action
+
+```
+Mobile                              Desktop
++-------------------------------+   +--------------------------------------------------------------+
+| Apply where you fit,          |   | Apply where you fit, with proof.        (serif 700, ~56 px)  |
+| with proof.                   |   | Note text                                                    |
+| Note text                     |   | [Sign up]   Read the source                                  |
+| [Sign up]                     |   |                                                              |
+| Read the source               |   |                                                              |
++-------------------------------+   +--------------------------------------------------------------+
+```
+
+| Element | Copy |
+|---|---|
+| Heading (h2, styled between h2 and h1: 36 → 56 px, serif 700) | Apply where you fit, with proof. |
+| Text (`lead`) | Accounts open soon. You can see the sign-up form now; nothing is stored yet. |
+| Primary button | Sign up |
+| Text link | Read the source (to the GitHub repository) |
+
+### Footer
+
+The footer sits on the **Desk** surface with a 1px Rule top border.
+
+```
+Mobile                              Desktop
++-------------------------------+   +--------------------------------------------------------------+
+| JobPilot                      |   | JobPilot                       JobPilot        Legal         |
+| Summary line                  |   | Summary line (36ch)            How it works    Privacy       |
+|                               |   |                                Try the demo    Terms         |
+| JobPilot        Legal         |   | Built by                       Sign up         Accessibility |
+| How it works    Privacy       |   | Idan Yossifov  (pen stroke)    Log in          הצהרת נגישות  |
+| Try the demo    Terms         |   | GitHub  LinkedIn                                             |
+| Sign up         Accessibility |   | ------------------------------------------------------------ |
+| Log in          הצהרת נגישות  |   | No cookies, no analytics. Open source…        Back to top    |
+|                               |   +--------------------------------------------------------------+
+| Built by                      |
+| Idan Yossifov (pen stroke)    |
+| GitHub  LinkedIn              |
+| ----------------------------- |
+| No cookies, no analytics. …   |
+| Back to top                   |
++-------------------------------+
+```
+
+- Every footer link is on its own row with a tap target of at least 44 px tall.
+- Group labels are plain bold text, not all-caps.
+- The signature is Alegreya italic at 24 px with a static Pen stroke under it (decorative, `aria-hidden`).
+- The Hebrew link carries `lang="he" dir="rtl"` and points to the Hebrew accessibility statement. Its route is decided by that ticket.
+- The footer is wrapped in a `<footer>` landmark, and each link group is a `<nav>` with an accessible name matching its label.
+
+| Element | Copy |
+|---|---|
+| Wordmark | JobPilot |
+| Summary | Decide where to apply, tailor your resume from your real experience, and track every application. |
+| Group "JobPilot" | How it works · Try the demo · Sign up · Log in |
+| Group "Legal" | Privacy · Terms · Accessibility · הצהרת נגישות |
+| Credit | Built by / Idan Yossifov, with links "GitHub" and "LinkedIn" |
+| Bottom line (`caption`, Graphite) | No cookies, no analytics. Open source under the MIT licence. |
+| Bottom link | Back to top |
+
+## Demo data
+
+The demo is entirely client-side with scripted data. The job seeker and all three companies are fictional.
+
+**Job seeker:** Tal Arbel, a backend developer.
+
+**Tal's experience** (ids in brackets):
+
+1. [e1] Built the order-tracking service for a regional grocery delivery app in Go and Postgres.
+2. [e2] Cut checkout API latency from 900 ms to 180 ms by adding query indexes and a read cache.
+3. [e3] Led a team of four engineers across Tel Aviv and Lisbon for 18 months.
+4. [e4] Wrote the accessibility test suite for the company's React design system.
+5. [e5] Ran weekly on-call for the payments service and wrote its incident runbooks.
+6. [e6] Mentored two junior developers through their first production releases.
+
+**Job postings** (Kettleby Freight is selected by default):
+
+| Company | Title | Summary | Match score | Match reasons (cited ids) | Not in Tal's experience |
+|---|---|---|---|---|---|
+| Kettleby Freight | Senior backend engineer | Go services for shipment tracking on Postgres, an on-call rotation, and leading a small team. | 86, strong | 1. Has built a tracking service in Go and Postgres (e1) · 2. Has made a slow Postgres-backed API fast (e2) · 3. Has led a small team across time zones (e3, e6) · 4. Has run on-call and written runbooks (e5) | none |
+| Fernhollow Health | Full-stack engineer | A patient portal in React, built to WCAG accessibility standards and deployed on Kubernetes. | 58, partial | 1. Has tested a React design system for accessibility (e4) · 2. Has built backend services like the portal needs (e1) | Kubernetes |
+| Pebblewick Games | iOS developer | Swift and mobile game development for a casual games studio. | 21, weak | 1. Has mentored junior developers, which the posting values (e6) | Swift, iOS, game development |

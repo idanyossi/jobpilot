@@ -20,5 +20,3 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return body as T
 }
-
-export type Health = { status: 'ok' | 'db_unavailable' }

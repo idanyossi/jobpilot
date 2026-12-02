@@ -15,7 +15,10 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  // Each test starts as a first-time visitor.
-  localStorage.clear()
-  sessionStorage.clear()
+  // Each test starts as a first-time visitor. (Tests that run in the node
+  // environment, like build-tests/, have no web storage.)
+  if (typeof window !== 'undefined') {
+    localStorage.clear()
+    sessionStorage.clear()
+  }
 })

@@ -17,7 +17,7 @@ Architecture and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Run locally
 
-Prerequisites: Go 1.27+, Node 22+, Docker, [go-task](#install-go-task-once).
+Prerequisites: Go 1.27+, Node 22.22+, Docker, [go-task](#install-go-task-once).
 
 ```bash
 # 1. One-time setup: git hooks, frontend and root dependencies, Playwright browsers, Go tools
@@ -38,7 +38,7 @@ cd frontend
 npm run dev
 ```
 
-Open http://localhost:5173. The status card should show `API: ok`.
+Open http://localhost:5173. To check the API through the dev proxy, open http://localhost:5173/api/health: it should answer `{"status":"ok"}`.
 
 ## Checks and tests
 

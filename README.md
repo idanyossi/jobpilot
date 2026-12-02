@@ -80,6 +80,13 @@ Run them from the repo root (or any folder inside it). In CI (where `CI` is set)
 
 One workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request and every push to `main`, with one job per area. The `ci-ok` job is green only when every other job succeeded, and it's the only check `main` requires.
 
+### Branch protection
+
+These are repository settings, so they don't live in a file here:
+
+- The `main` ruleset requires a pull request (0 approvals) and a passing `ci-ok` check, and blocks force pushes and deletion. It has no bypass list, so it applies to admins too.
+- Pull requests are squash-merged only, and head branches are deleted automatically after merge.
+
 ## Project layout
 
 ```

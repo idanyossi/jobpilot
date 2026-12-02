@@ -1,0 +1,22 @@
+# Design changelog
+
+Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
+
+## 2026-12-02: initial design language (ticket #24)
+
+Approved by the author in the ticket #24 session.
+
+- **Direction:** "the reviewer's desk". The page looks like a resume reviewed with a pen and a highlighter, and the highlighter marks only cited Experience.
+- **Colour:** six named colours with light and dark values, Paper, Sheet, Ink, Graphite, Pen (`#2440B3` / `#9DB0FF`) and Highlighter (`#FFE14D` / `#4F4300`), plus two derived tokens, Rule (borders) and Desk (demo band, footer). Every text pair meets WCAG 2.2 AA in both themes; the ratios are in the README.
+- **Type:** Alegreya (headings, Experience lines, the Match score) and Alegreya Sans (interface and body), self-hosted under the SIL OFL, with Noto Sans Hebrew for the Hebrew accessibility statement. Body text is 20 px.
+  - Considered and rejected: Atkinson Hyperlegible Next (slashed zero and heavy 8), Source Serif 4 with Figtree (geometric sans clashed with the pen-drawn serif), and Source Sans 3.
+- **Spacing:** 4 px base, sections 64 / 128 px apart. Radius 0 / 4 / 8 / 16 px / full. One shadow, `sheet`.
+- **Motion:** 120 / 200 / 480 ms with an 80 ms stagger. No scroll-triggered entrances. Reduced motion sets every duration to 0.
+- **Bold element:** the highlighter sweeping across cited Experience lines, with the Match score inside a pen-drawn ring. It plays once when the demo first appears, then only when the user acts.
+  - A large heavy sans numeral for the score was rejected as too blunt.
+- **Supporting pen marks** added because the first mockup felt a little plain: the Desk band behind the demo, the Experience sheet turned −0.6°, an italic pen margin note, the pen-ringed step numbers, and the signature stroke in the footer. The h1 grew to 76 px.
+- **Landing page:** the layout and copy for every section are approved and recorded in the README. Decisions:
+  - Gaps are shown as "Not in Tal's experience: …" rather than as Match reasons.
+  - "How it's built" carries no version numbers and mirrors `docs/ARCHITECTURE.md`.
+  - The footer has no "project" link group; GitHub and LinkedIn sit under the signature.
+- **Demo data:** the fictional job seeker Tal Arbel, and three fictional companies (Kettleby Freight 86, Fernhollow Health 58, Pebblewick Games 21).

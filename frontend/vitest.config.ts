@@ -7,9 +7,9 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'jsdom',
-      // Unit and integration tests live next to the code. Browser tests
-      // (Playwright) live outside src and are never picked up here.
-      include: ['src/**/*.test.{ts,tsx}'],
+      // Unit and integration tests live next to the code; build-tests/ checks the
+      // production bundle. Playwright tests (e2e/) are never picked up here.
+      include: ['src/**/*.test.{ts,tsx}', 'build-tests/**/*.test.ts'],
       setupFiles: ['./src/test/setup.ts'],
       // vi.stubGlobal/vi.spyOn changes are undone after every test.
       unstubGlobals: true,

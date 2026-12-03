@@ -80,10 +80,9 @@ test('the choice still applies when the browser blocks storage', async () => {
 test('every theme toggle on a page shows the same choice', async () => {
   const { user } = renderApp('/style-guide')
   const toggles = screen.getAllByRole('combobox', { name: 'Theme' })
-  expect(toggles).toHaveLength(2)
+  expect(toggles.length).toBeGreaterThan(1)
 
   await user.selectOptions(toggles[1], 'Light')
 
-  expect(toggles[0]).toHaveDisplayValue('Light')
-  expect(toggles[1]).toHaveDisplayValue('Light')
+  for (const each of toggles) expect(each).toHaveDisplayValue('Light')
 })

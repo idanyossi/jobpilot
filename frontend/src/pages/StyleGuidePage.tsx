@@ -1,5 +1,13 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { Button, ButtonLink } from '../components/Button'
+import Container from '../components/Container'
+import { ArrowUpIcon, ContrastIcon } from '../components/icons'
 import Page from '../components/Page'
+import { PenRing, PenStroke } from '../components/PenMarks'
+import SiteFooter from '../components/SiteFooter'
+import SiteHeader from '../components/SiteHeader'
+import Surface from '../components/Surface'
+import TextLink from '../components/TextLink'
 import ThemeToggle from '../components/ThemeToggle'
 import themeCss from '../styles/theme.css?raw'
 import { CONTRAST_PAIRS, contrastRatio, parseTheme } from '../styles/tokens'
@@ -32,21 +40,14 @@ const remToPx = (value: string) => {
 export default function StyleGuidePage() {
   return (
     <Page title="Style guide – JobPilot">
-      <div className="mx-auto max-w-content px-4 py-12 md:px-8">
+      <Container className="py-12">
         <h1>Style guide</h1>
         <p className="mt-4 max-w-prose text-graphite">
-          Every design token from <code>src/styles/theme.css</code>, rendered in the light and the
-          dark theme. Why each one exists is in <code>docs/design/tokens.md</code>. This page is
-          only in development builds.
+          Every design token from <code>src/styles/theme.css</code> and every component from{' '}
+          <code>src/components/</code>, rendered in the light and the dark theme. Why each one
+          exists is in <code>docs/design/</code>. This page is only in development builds.
         </p>
-        <Group title="Theme toggle">
-          <ThemeToggle />
-          <p className="mt-2 max-w-prose text-caption text-graphite">
-            It sets the theme of the whole page. The two panels below stay light and dark in
-            development whatever you choose. Narrower than 640 px, only the icon shows.
-          </p>
-        </Group>
-      </div>
+      </Container>
       <ThemePanel scheme="light" />
       <ThemePanel scheme="dark" />
     </Page>
@@ -60,8 +61,9 @@ function ThemePanel({ scheme }: { scheme: Scheme }) {
       aria-labelledby={headingId}
       className={`${scheme === 'light' ? 'scheme-light' : 'scheme-dark'} border-t border-rule bg-paper text-ink`}
     >
-      <div className="mx-auto max-w-content px-4 py-12 md:px-8">
+      <Container className="py-12">
         <h2 id={headingId}>{scheme === 'light' ? 'Light theme' : 'Dark theme'}</h2>
+        <Components />
         <Colours scheme={scheme} />
         <Contrast scheme={scheme} />
         <Type />
@@ -69,8 +71,84 @@ function ThemePanel({ scheme }: { scheme: Scheme }) {
         <Radius />
         <Shadow />
         <Motion />
-      </div>
+      </Container>
+      <Layout />
     </section>
+  )
+}
+
+function Components() {
+  return (
+    <>
+      <Group title="Button">
+        <div className="flex flex-wrap gap-4">
+          <Button>Button (an action)</Button>
+          <ButtonLink to="/signup">ButtonLink (goes to a page)</ButtonLink>
+        </div>
+      </Group>
+      <Group title="Text link">
+        <p>
+          An <TextLink to="/privacy">inline link</TextLink> sits in running text.
+        </p>
+        <TextLink to="/terms" variant="standalone">
+          A standalone link, on its own row
+        </TextLink>
+      </Group>
+      <Group title="Surface">
+        <div className="bg-desk p-8">
+          <Surface className="max-w-prose">
+            <p className="font-serif text-experience">A sheet of paper lying on the desk.</p>
+            <p className="mt-2 text-caption text-graphite">
+              Light: a soft shadow. Dark: a Rule border.
+            </p>
+          </Surface>
+        </div>
+      </Group>
+      <Group title="Icons">
+        <ul className="flex flex-wrap gap-8 text-small">
+          <li className="flex items-center gap-2">
+            <ContrastIcon /> ContrastIcon
+          </li>
+          <li className="flex items-center gap-2">
+            <ArrowUpIcon /> ArrowUpIcon
+          </li>
+        </ul>
+      </Group>
+      <Group title="Pen marks">
+        <div className="flex flex-wrap items-center gap-8">
+          <span className="relative grid size-16 place-items-center">
+            <PenRing className="absolute inset-0 size-full" />
+            <span className="font-serif text-score lining-nums tabular-nums">86</span>
+          </span>
+          <span className="inline-block font-serif text-lead italic">
+            Signature
+            <PenStroke className="h-3 w-full" />
+          </span>
+        </div>
+      </Group>
+      <Group title="Theme toggle">
+        <ThemeToggle />
+        <p className="mt-2 max-w-prose text-caption text-graphite">
+          It sets the theme of the whole page. The two panels stay light and dark in development
+          whatever you choose. Narrower than 640 px, only the icon shows.
+        </p>
+      </Group>
+    </>
+  )
+}
+
+/** The header and footer of the page layout, full width as on a page. */
+function Layout() {
+  return (
+    <>
+      <Container>
+        <h3>Header and footer</h3>
+      </Container>
+      <div className="mt-6">
+        <SiteHeader />
+        <SiteFooter />
+      </div>
+    </>
   )
 }
 

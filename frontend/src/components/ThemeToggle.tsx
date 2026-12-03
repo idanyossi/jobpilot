@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { chooseTheme, useThemeChoice, type ThemeChoice } from '../theme/theme'
+import { ContrastIcon } from './icons'
 
 /**
  * Light / Dark / System, as a native <select> in a pill: the browser provides
@@ -26,21 +27,8 @@ export default function ThemeToggle() {
         <option value="dark">Dark</option>
         <option value="system">System</option>
       </select>
-      <ContrastIcon />
+      {/* Decorative: the select carries the name. */}
+      <ContrastIcon className="pointer-events-none absolute inset-y-0 start-3 my-auto size-6" />
     </div>
-  )
-}
-
-/** A half-filled circle. Decorative: the select carries the name. */
-function ContrastIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="pointer-events-none absolute inset-y-0 start-3 my-auto size-6"
-    >
-      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
-    </svg>
   )
 }

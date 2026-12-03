@@ -86,6 +86,7 @@ Six named colours, each with a light and a dark value, plus two derived tokens (
 | Pen on Desk | 7.08 | 9.15 |
 | Pen on Highlighter (cited-line rule, focus ring over a cited line) | 6.56 | 4.72 |
 | Paper on Pen (primary button label) | 7.97 | 8.53 |
+| Paper on Ink (primary button label on hover) | 15.02 | 14.73 |
 
 | Non-text pair (3:1 needed) | Light | Dark |
 |---|---|---|

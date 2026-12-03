@@ -1,29 +1,110 @@
-:root {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
-  color-scheme: light dark;
-  --bg: #f7f7f8;
-  --fg: #1a1a1f;
+@import 'tailwindcss';
+@import './styles/fonts.css';
+@import './styles/theme.css';
+
+/*
+ * Motion utilities. Tailwind's duration-* only takes bare numbers, so these
+ * name the approved durations: duration-quick, duration-base, duration-mark,
+ * and delay-stagger for the gap between consecutive cited lines.
+ */
+@utility duration-quick {
+  transition-duration: var(--duration-quick);
+  animation-duration: var(--duration-quick);
+}
+@utility duration-base {
+  transition-duration: var(--duration-base);
+  animation-duration: var(--duration-base);
+}
+@utility duration-mark {
+  transition-duration: var(--duration-mark);
+  animation-duration: var(--duration-mark);
+}
+@utility delay-stagger {
+  transition-delay: var(--duration-stagger);
+  animation-delay: var(--duration-stagger);
 }
 
-@media (prefers-color-scheme: dark) {
+/*
+ * Base styles. Logical properties only (no left/right/top/bottom margins,
+ * paddings, borders or insets), so a dir="rtl" page mirrors with no extra CSS.
+ */
+@layer base {
   :root {
-    --bg: #121216;
-    --fg: #ececf1;
+    /* Follow the system theme. A manual choice sets color-scheme instead. */
+    color-scheme: light dark;
   }
-}
 
-* {
-  box-sizing: border-box;
-}
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+    letter-spacing: var(--text-h1--letter-spacing);
+    font-weight: var(--text-h1--font-weight);
+  }
+
+  h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    font-weight: var(--text-h2--font-weight);
+  }
+
+  h3 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+    font-weight: var(--text-h3--font-weight);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Links are always underlined: Pen against Ink is only ~1.9:1. */
+  a {
+    color: var(--color-pen);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Visible focus on everything interactive: a 2 px Pen ring, 2 px out. */
+  :focus-visible {
+    outline: 2px solid var(--color-pen);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-pen);
+    color: var(--color-paper);
+  }
+
+  /* Reduced motion: every duration is 0, so marks appear already drawn. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --duration-quick: 0ms;
+      --duration-base: 0ms;
+      --duration-mark: 0ms;
+      --duration-stagger: 0ms;
+    }
+  }
 }

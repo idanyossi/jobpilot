@@ -2,7 +2,7 @@
 
 This folder records how JobPilot looks, moves and speaks, and why. The author approved this plan on 2026-12-02 in ticket #24 (spec #1). Later tickets build from it without asking again. If a later change departs from it, update this file and add an entry to [CHANGELOG.md](CHANGELOG.md).
 
-Once tokens and components exist in code, the code is the source of truth and these docs explain it. A tokens document and a components document will join this README when those tickets land.
+Once tokens and components exist in code, the code is the source of truth and these docs explain it. [tokens.md](tokens.md) lists every design token and why it exists; a components document will join them when that ticket lands.
 
 ## Contents
 
@@ -130,7 +130,7 @@ Alegreya has a small x-height, so sizes sit one step larger than usual. Set in r
 | `caption` | 15 | 1.45 | Sans 400 | Notes ("Accounts open soon."), footer bottom line |
 | `small` | 17 | 1.5 | Sans 400 / 700 | Labels, buttons, nav, footer links |
 | `body` | 20 | 1.55 | Sans 400 | Running text |
-| `sheet` | 19 | 1.6 | Serif 400 | Experience lines |
+| `experience` | 19 | 1.6 | Serif 400 | Experience lines (named `sheet` until ticket #25; see the changelog) |
 | `lead` | 24 | 1.45 | Sans 400 | Hero subhead, Match score word |
 | `h3` | 26 | 1.25 | Serif 600 | Step and trust headings |
 | `h2` | 30 → 40 | 1.15 | Serif 600 | Section headings (fluid from 375 to 1280 px) |
@@ -280,7 +280,7 @@ Mobile                              Desktop
   - "Match reasons" as a bold label, then an ordered list. A reason's number is the number shown on the Experience lines it cites.
   - When the posting asks for something Tal lacks, a final line reads "Not in Tal's experience: …". Match reasons always cite, as the glossary requires, so gaps are never listed as Match reasons.
 - **Experience sheet** (desktop 6/11 of the width):
-  - Heading "Tal's experience" (Sans 700, `small`), then the six lines in `sheet`.
+  - Heading "Tal's experience" (Sans 700, `small`), then the six lines in `experience`.
   - Cited lines show the highlighter, the Pen start-edge rule and a superscript reason number. A line cited by two reasons shows both numbers.
   - On mobile the sheet sits below the result.
 - **Score words** come from bands: strong is 70–100, partial is 40–69, weak is 0–39.

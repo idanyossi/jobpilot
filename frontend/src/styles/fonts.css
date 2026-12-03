@@ -1,0 +1,54 @@
+/*
+ * Self-hosted fonts. The files live in src/assets/fonts/ and Vite serves
+ * them from the app's own origin, so no font request leaves the site.
+ * Licence: SIL Open Font License 1.1, see the OFL.txt next to each family.
+ * Latin subset only (the files come from Fontsource's npm packages, 5.3.0).
+ */
+
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya/alegreya-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya/alegreya-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya/alegreya-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya/alegreya-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya-sans/alegreya-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/alegreya-sans/alegreya-sans-latin-700-normal.woff2') format('woff2');
+}

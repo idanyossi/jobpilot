@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { fileURLToPath } from 'node:url'
-import { build } from 'vite'
-import { expect, test, vi } from 'vitest'
+import { build, type Rollup } from 'vite'
+import { beforeAll, expect, test, vi } from 'vitest'
 
-// Builds the real app in memory, the way `vite build` does, and reads the bundle.
-test('the production bundle does not contain the style guide', { timeout: 60_000 }, async () => {
+let files: (Rollup.OutputChunk | Rollup.OutputAsset)[] = []
+
+// Builds the real app in memory, the way `vite build` does, once for every test here.
+beforeAll(async () => {
   // Vitest sets NODE_ENV=test, which would make Vite produce a development build.
   vi.stubEnv('NODE_ENV', 'production')
 
@@ -13,15 +15,36 @@ test('the production bundle does not contain the style guide', { timeout: 60_000
     logLevel: 'silent',
     build: { write: false },
   })
+  files = [result].flat().flatMap((r) => ('output' in r ? r.output : []))
+  vi.unstubAllEnvs()
+}, 60_000)
 
-  const code = [result]
-    .flat()
-    .flatMap((r) => ('output' in r ? r.output : []))
-    .map((file) => (file.type === 'chunk' ? file.code : ''))
-    .join('')
+test('the production bundle does not contain the style guide', () => {
+  const code = files.map((file) => (file.type === 'chunk' ? file.code : '')).join('')
 
   // Control: a public page is in there, so the search below is meaningful.
   expect(code).toContain('Privacy policy')
   expect(code).not.toContain('Style guide')
   expect(code).not.toContain('/style-guide')
+})
+
+test('the fonts ship with the app and the CSS loads nothing from another origin', () => {
+  const fonts = files.filter(
+    (file): file is Rollup.OutputAsset => file.type === 'asset' && file.fileName.endsWith('.woff2'),
+  )
+  expect(fonts.map((file) => file.names[0]).sort()).toEqual([
+    'alegreya-latin-400-italic.woff2',
+    'alegreya-latin-400-normal.woff2',
+    'alegreya-latin-600-normal.woff2',
+    'alegreya-latin-700-normal.woff2',
+    'alegreya-sans-latin-400-normal.woff2',
+    'alegreya-sans-latin-700-normal.woff2',
+  ])
+
+  const css = files
+    .filter((file) => file.type === 'asset' && file.fileName.endsWith('.css'))
+    .map((file) => String((file as Rollup.OutputAsset).source))
+    .join('')
+  expect(css).toContain('font-family:Alegreya')
+  expect(css).not.toMatch(/url\(\s*['"]?(?:https?:)?\/\//)
 })

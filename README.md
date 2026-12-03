@@ -104,3 +104,5 @@ docs/                   architecture and design notes
 ## License
 
 MIT
+
+The bundled fonts, Alegreya and Alegreya Sans, are under the SIL Open Font License 1.1; each family's `OFL.txt` is in `frontend/src/assets/fonts/`.

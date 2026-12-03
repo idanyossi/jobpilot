@@ -34,6 +34,22 @@
     color-scheme: light dark;
   }
 
+  /* The theme toggle's override (src/theme/theme.ts). It must stay a rule:
+     the production light-dark() polyfill doesn't see inline styles. */
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  /* The cross-fade when the theme is switched. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--duration-base);
+  }
+
   body {
     background-color: var(--color-paper);
     color: var(--color-ink);

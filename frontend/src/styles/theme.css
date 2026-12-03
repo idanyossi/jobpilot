@@ -6,7 +6,8 @@
  * Light and dark: each colour is one `light-dark(light, dark)` value. It
  * resolves against the element's `color-scheme`, which follows the system
  * setting (`color-scheme: light dark` on :root, see index.css). A manual theme
- * choice only has to set `color-scheme: light` or `dark`.
+ * choice only has to set `color-scheme: light` or `dark` (data-theme on
+ * <html>, see index.css).
  *
  * Each namespace starts with `initial`, which removes Tailwind's default
  * values: only the tokens below exist as utilities (bg-paper, text-body,

@@ -28,6 +28,18 @@ test('the production bundle does not contain the style guide', () => {
   expect(code).not.toContain('/style-guide')
 })
 
+test('the stored theme is applied before any stylesheet or module', () => {
+  const page = files.find(
+    (file): file is Rollup.OutputAsset => file.type === 'asset' && file.fileName === 'index.html',
+  )
+  const html = String(page?.source)
+  const script = html.indexOf("localStorage.getItem('theme')")
+
+  expect(script).toBeGreaterThan(-1)
+  expect(script).toBeLessThan(html.indexOf('rel="stylesheet"'))
+  expect(script).toBeLessThan(html.indexOf('type="module"'))
+})
+
 test('the fonts ship with the app and the CSS loads nothing from another origin', () => {
   const fonts = files.filter(
     (file): file is Rollup.OutputAsset => file.type === 'asset' && file.fileName.endsWith('.woff2'),

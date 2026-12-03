@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import Page from '../components/Page'
+import ThemeToggle from '../components/ThemeToggle'
 import themeCss from '../styles/theme.css?raw'
 import { CONTRAST_PAIRS, contrastRatio, parseTheme } from '../styles/tokens'
 
@@ -38,6 +39,13 @@ export default function StyleGuidePage() {
           dark theme. Why each one exists is in <code>docs/design/tokens.md</code>. This page is
           only in development builds.
         </p>
+        <Group title="Theme toggle">
+          <ThemeToggle />
+          <p className="mt-2 max-w-prose text-caption text-graphite">
+            It sets the theme of the whole page. The two panels below stay light and dark in
+            development whatever you choose. Narrower than 640 px, only the icon shows.
+          </p>
+        </Group>
       </div>
       <ThemePanel scheme="light" />
       <ThemePanel scheme="dark" />

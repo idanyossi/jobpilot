@@ -2,11 +2,82 @@
 
 JobPilot's in-house components, built on native HTML ([ADR-0002](../adr/0002-no-ui-component-libraries.md)) and styled with [tokens](tokens.md) only. The code in `frontend/src/components/` is the source of truth; this document says what each one is for and when to use it. Each component also appears in the style guide (`/style-guide`, development only).
 
+All components use tokens only and native elements. Tap targets are at least 48 px tall, and every interactive one shows the standard focus ring (2 px Pen outline, 2 px out) in both themes. A `className` you pass is added to the component's own; use it for layout (margins, size), not to restyle.
+
+| Component | Use it for |
+|---|---|
+| [Button and ButtonLink](#button-and-buttonlink) | The one main action in a view |
+| [TextLink](#textlink) | Every other link |
+| [Surface](#surface) | A sheet of paper lying on the page |
+| [Icons](#icons) | Small inline marks next to text or in a control |
+| [Pen marks](#pen-marks) | The ring round a number, the stroke under the signature |
+| [Theme toggle](#theme-toggle) | Light / Dark / System, in the header |
+| [Container](#container) | The content width and gutters |
+| [Page layout](#page-layout) | Skip link, header, main and footer around every page |
+
+## Button and ButtonLink
+
+[`Button.tsx`](../../frontend/src/components/Button.tsx). One style, the **primary** button: Paper on Pen, Ink on hover, `sm` radius, bold `small` text, 48 px tall.
+
+- **`Button`** is a `<button>`, for an action on this page (submit a form, play a sample). Its `type` is `button` unless you pass `submit`.
+- **`ButtonLink`** is a real link that looks the same, for going to another page ("Sign up"). Pick by what happens, not by how it looks.
+
+**When to use it:** for the one thing you most want the reader to do. Anything secondary is a text link. There is no secondary or outline button: add one here, with its reason, if a screen needs it. A disabled style arrives with the first form that needs one.
+
+## TextLink
+
+[`TextLink.tsx`](../../frontend/src/components/TextLink.tsx). Pen, always underlined, thicker underline on hover. Pass `to` for a page of this app, or `href` for another site or an anchor.
+
+| Variant | When |
+|---|---|
+| `inline` (default) | In running text. A plain `<a>` already looks like this. |
+| `standalone` | A link on its own row (header, footer): 48 px tall, with room for an icon. |
+
+The one link without an underline is the header's "JobPilot" wordmark, which is a logo.
+
+## Surface
+
+[`Surface.tsx`](../../frontend/src/components/Surface.tsx). Sheet, `md` radius, 24 px padding, the `sheet` shadow in light and a Rule border in dark. Pass `as="article"`, `"section"` or `"figure"` when the sheet is one of those.
+
+**When to use it:** only for something that reads as a piece of paper: the Experience sheet and the tailored-bullet sample. It isn't a general card; don't build grids of them (README principle 2).
+
+## Icons
+
+[`icons.tsx`](../../frontend/src/components/icons.tsx). Our own inline SVG components: a 24 px grid, a 2 px round stroke, the current text colour.
+
+| Icon | Use |
+|---|---|
+| `ContrastIcon` | The theme toggle |
+| `ArrowUpIcon` | "Back to top" |
+
+Icons are decorative and hidden from assistive tech, so the text or control beside them must carry the name. The default size is `size-6`; a `className` replaces it, so include a size. Draw a new icon here when a screen first needs it.
+
+## Pen marks
+
+[`PenMarks.tsx`](../../frontend/src/components/PenMarks.tsx). Static, decorative marks drawn in Pen.
+
+- **`PenRing`**: a hand-drawn ring laid over a number's box (the 404 page; later the Match score and the step numbers).
+- **`PenStroke`**: the stroke under the "Built by" signature. It stretches to the width of its box.
+
+## Container
+
+[`Container.tsx`](../../frontend/src/components/Container.tsx). `max-w-content` (72rem), centred, with a 16 px gutter that grows to 32 px from `md`. Pages put their content in one; a full-width band (the demo, the footer) puts the Container inside the band.
+
+## Page layout
+
+[`Layout.tsx`](../../frontend/src/components/Layout.tsx) wraps every route (see `routes.tsx`), so a page renders only what goes in `<main>`, inside a [`Page`](../../frontend/src/components/Page.tsx) that sets the title, language and direction.
+
+- **Skip link:** "Skip to content" is first in tab order, parked above the page until focused. It moves focus to `<main>`.
+- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the wordmark (to `/`), the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit.
+- **Main:** takes the spare height, so the footer sits at the bottom of a short page.
+- **Footer** ([`SiteFooter.tsx`](../../frontend/src/components/SiteFooter.tsx)): on Desk with a Rule top border. Wordmark and summary, the "JobPilot" and "Legal" link groups (each a named `<nav>`), the "Built by" signature with GitHub and LinkedIn, and "Back to top".
+- **After following a link** inside the app, the page scrolls to the top and focus moves to `<main>`, as a full page load would. Back and Forward are left to the browser.
+
 ## Theme toggle
 
 [`ThemeToggle.tsx`](../../frontend/src/components/ThemeToggle.tsx) lets a visitor choose **Light**, **Dark** or **System**.
 
-**When to use it:** once per page, in the header. It sets the theme of the whole page, so it takes no props. It currently sits in a temporary header in `App.tsx`; the page layout ticket moves it into the real one. (The style guide shows a second copy; all copies stay in step.)
+**When to use it:** once per page, in the header. It sets the theme of the whole page, so it takes no props. It lives in [the layout's header](#page-layout). (The style guide shows more copies; all stay in step.)
 
 **What it's made of:** a native `<select>` with a visually hidden "Theme" label and a half-filled circle icon, in a pill (`rounded-full`, the only pill on the page) with a Rule border on Sheet. It's 48 px tall and at least 48 px wide.
 

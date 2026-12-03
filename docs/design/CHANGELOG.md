@@ -2,6 +2,17 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-03: core components and page layout (ticket #27)
+
+Button, ButtonLink, TextLink, Surface, Container, two icons, two pen marks and the shared page layout, described in [components.md](components.md). Every page now has the skip link, header and footer. No colour changed.
+
+- **One button style** (primary). Its hover is Ink under a Paper label, a new contrast pair (15.02 light, 14.73 dark).
+- **404 page:** "404" in a pen ring, "Page not found", one sentence and a "Go to the home page" button. The ring is a pen mark the design didn't list for this page.
+- **New token** `--container-note` (36ch, `max-w-note`), for the footer summary's measure in the footer wireframe.
+- **Breakpoints stay Tailwind's defaults:** `sm` for the theme toggle, `md` for the 32 px gutter and the four-column footer.
+- **Not in the header or footer yet**, because what they point at doesn't exist: "How it works" and "How it's built" (header), "How it works" and "Try the demo" (footer, all #29), and the Hebrew statement link (its ticket).
+- **Header at 375 px** shows the theme icon, "Log in" and "Sign up", and wraps on narrower screens.
+
 ## 2026-12-03: theme toggle (ticket #26)
 
 Visitors can choose Light, Dark or System; System is the default. No token or colour changed. The component is described in [components.md](components.md#theme-toggle).

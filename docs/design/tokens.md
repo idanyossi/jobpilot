@@ -74,6 +74,7 @@ Alegreya's default figures are old-style (descending), which suit running text. 
 |---|---|---|
 | `max-w-prose` | 68ch | Running text. Longer lines get hard to track. |
 | `max-w-lead` | 60ch | The hero lead, which is larger. |
+| `max-w-note` | 36ch | A short blurb, such as the footer's summary. |
 | `max-w-content` | 72rem (1152 px) | The page's content width. |
 
 ### Font files and licence
@@ -137,10 +138,10 @@ There is one shadow, for paper lying on the desk (the Experience sheet and the t
 | `ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Things arriving (the sweep, the ring): fast start, gentle stop, like a pen stroke. |
 | `ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Things swapping. The default for any `transition`. |
 
-`duration-*` and `delay-stagger` are utilities defined in `src/index.css`, because Tailwind's own `duration-*` only takes numbers; avoid the numeric ones. The `animate-*` namespace is cleared: the components ticket adds the highlighter and ring keyframes.
+`duration-*` and `delay-stagger` are utilities defined in `src/index.css`, because Tailwind's own `duration-*` only takes numbers; avoid the numeric ones. The `animate-*` namespace is cleared: the demo's ticket adds the highlighter and ring keyframes.
 
 **Reduced motion:** under `prefers-reduced-motion: reduce`, all four durations are 0 ms, so anything built on the tokens appears in its final state and nothing moves.
 
 ## Breakpoints
 
-Breakpoints aren't design tokens yet: the design defines only the 375 px and 1280 px ends. Tailwind's defaults (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem) stay available until the layout ticket decides otherwise.
+Breakpoints aren't design tokens: the design defines only the 375 px and 1280 px ends, and Tailwind's defaults serve in between (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem). The layout uses `sm` (the theme toggle shows its label) and `md` (32 px gutter, four-column footer).

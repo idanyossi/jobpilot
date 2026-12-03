@@ -34,11 +34,13 @@ test.each([
     '/accessibility',
   )
   expect(footer.getByText('Built by')).toBeVisible()
-  expect(footer.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toMatch(
-    /^https:\/\/github\.com\//,
+  expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/idanyossi',
   )
-  expect(footer.getByRole('link', { name: 'LinkedIn' }).getAttribute('href')).toMatch(
-    /^https:\/\/www\.linkedin\.com\//,
+  expect(footer.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+    'href',
+    'https://www.linkedin.com/in/idan-yossifov/',
   )
 })
 

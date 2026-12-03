@@ -2,7 +2,7 @@
 
 This folder records how JobPilot looks, moves and speaks, and why. The author approved this plan on 2026-12-02 in ticket #24 (spec #1). Later tickets build from it without asking again. If a later change departs from it, update this file and add an entry to [CHANGELOG.md](CHANGELOG.md).
 
-Once tokens and components exist in code, the code is the source of truth and these docs explain it. [tokens.md](tokens.md) lists every design token and why it exists; a components document will join them when that ticket lands.
+Once tokens and components exist in code, the code is the source of truth and these docs explain it. [tokens.md](tokens.md) lists every design token and why it exists, and [components.md](components.md) describes each component and when to use it.
 
 ## Contents
 

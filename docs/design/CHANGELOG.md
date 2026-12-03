@@ -2,6 +2,14 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-03: theme toggle (ticket #26)
+
+Visitors can choose Light, Dark or System; System is the default. No token or colour changed. The component is described in [components.md](components.md#theme-toggle).
+
+- **A native `<select>` in the pill**, rather than radio buttons or a menu: it shows and announces the current choice and fits a 375 px header. Below 640 px only the icon shows.
+- **The choice is stored in `localStorage`** and applied by an inline script before first paint. System stores nothing.
+- **Switching cross-fades over `base`** where the browser supports view transitions. Reduced motion makes it instant.
+
 ## 2026-12-03: tokens in code (ticket #25)
 
 The approved design is now code: every token lives in `frontend/src/styles/theme.css` (Tailwind v4), explained in [tokens.md](tokens.md) and rendered at `/style-guide` in development. No value changed. Decisions:

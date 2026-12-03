@@ -1,0 +1,136 @@
+/*
+ * JobPilot design tokens: the single definition of every colour, type size,
+ * spacing step, radius, shadow and motion value. Why each one exists is in
+ * docs/design/tokens.md; the approved design is docs/design/README.md.
+ *
+ * Light and dark: each colour is one `light-dark(light, dark)` value. It
+ * resolves against the element's `color-scheme`, which follows the system
+ * setting (`color-scheme: light dark` on :root, see index.css). A manual theme
+ * choice only has to set `color-scheme: light` or `dark`.
+ *
+ * Each namespace starts with `initial`, which removes Tailwind's default
+ * values: only the tokens below exist as utilities (bg-paper, text-body,
+ * p-4, rounded-sm, shadow-sheet, ease-out, duration-quick...).
+ *
+ * `static` emits every token as a CSS variable on :root, used or not, so the
+ * style guide can show all of them and reduced motion can zero the durations.
+ */
+@theme static {
+  /* ---------------------------------------------------------------- colour */
+  --color-*: initial;
+  --color-paper: light-dark(#f6f7f9, #131823);
+  --color-sheet: light-dark(#ffffff, #1b2130);
+  --color-ink: light-dark(#1a2130, #e7eaf0);
+  --color-graphite: light-dark(#4a5366, #a7afbf);
+  --color-pen: light-dark(#2440b3, #9db0ff);
+  --color-highlighter: light-dark(#ffe14d, #4f4300);
+  /* Derived, never used for text. */
+  --color-rule: light-dark(#7a8396, #6b7489);
+  --color-desk: light-dark(#e6eaf1, #0c1018);
+  /* The edge of a paper surface: none in light (the sheet shadow does the
+     job), a Rule border in dark (where the shadow is off). */
+  --color-sheet-edge: light-dark(transparent, #6b7489);
+
+  /* ------------------------------------------------------------------ type */
+  --font-*: initial;
+  --font-serif: 'Alegreya', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Alegreya Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Sizes in rem, so they follow the browser's font size. h2, h1 and cta
+     grow fluidly from a 375 px to a 1280 px viewport. */
+  --text-*: initial;
+  --text-caption: 0.9375rem; /* 15 px */
+  --text-caption--line-height: 1.45;
+  --text-small: 1.0625rem; /* 17 px */
+  --text-small--line-height: 1.5;
+  --text-body: 1.25rem; /* 20 px */
+  --text-body--line-height: 1.55;
+  --text-experience: 1.1875rem; /* 19 px, Experience lines on the sheet */
+  --text-experience--line-height: 1.6;
+  --text-lead: 1.5rem; /* 24 px */
+  --text-lead--line-height: 1.45;
+  --text-h3: 1.625rem; /* 26 px */
+  --text-h3--line-height: 1.25;
+  --text-h3--font-weight: 600;
+  --text-h2: clamp(1.875rem, 1.616rem + 1.105vw, 2.5rem); /* 30 → 40 px */
+  --text-h2--line-height: 1.15;
+  --text-h2--font-weight: 600;
+  --text-cta: clamp(2.25rem, 1.732rem + 2.21vw, 3.5rem); /* 36 → 56 px */
+  --text-cta--line-height: 1.05;
+  --text-cta--font-weight: 700;
+  --text-h1: clamp(2.5rem, 1.568rem + 3.978vw, 4.75rem); /* 40 → 76 px */
+  --text-h1--line-height: 1;
+  --text-h1--letter-spacing: -0.01em;
+  --text-h1--font-weight: 700;
+  --text-score: 1.75rem; /* 28 px */
+  --text-score--line-height: 1;
+  --text-score--font-weight: 600;
+
+  --leading-*: initial;
+  --tracking-*: initial;
+
+  /* Line length caps for running text and the hero lead. */
+  --container-*: initial;
+  --container-prose: 68ch;
+  --container-lead: 60ch;
+  --container-content: 72rem; /* 1152 px, the page's max width */
+
+  /* --------------------------------------------------------------- spacing */
+  /* A 4 px base, restricted to the approved steps. The key is the multiple
+     of 4 px: p-4 is 16 px, gap-12 is 48 px. No other step exists (0 is
+     there for resets). */
+  --spacing: initial;
+  --spacing-0: 0;
+  --spacing-1: 0.25rem; /* 4 px */
+  --spacing-2: 0.5rem; /* 8 px */
+  --spacing-3: 0.75rem; /* 12 px */
+  --spacing-4: 1rem; /* 16 px */
+  --spacing-6: 1.5rem; /* 24 px */
+  --spacing-8: 2rem; /* 32 px */
+  --spacing-12: 3rem; /* 48 px */
+  --spacing-16: 4rem; /* 64 px */
+  --spacing-24: 6rem; /* 96 px */
+  --spacing-32: 8rem; /* 128 px */
+
+  /* ---------------------------------------------------------------- radius */
+  --radius-*: initial;
+  --radius-none: 0;
+  --radius-sm: 0.25rem; /* 4 px */
+  --radius-md: 0.5rem; /* 8 px */
+  --radius-lg: 1rem; /* 16 px */
+  --radius-full: 9999px;
+
+  /* ---------------------------------------------------------------- shadow */
+  /* One shadow, for paper lying on the desk. In dark it is transparent (no
+     shadow); pair it with border-sheet-edge. */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --shadow-sheet:
+    0 1px 2px light-dark(rgb(26 33 48 / 0.1), transparent),
+    0 12px 28px -12px light-dark(rgb(26 33 48 / 0.25), transparent);
+
+  /* ---------------------------------------------------------------- motion */
+  /* Durations are used through the duration-* and delay-stagger utilities
+     in index.css. Reduced motion sets all four to 0 (also in index.css). */
+  --duration-quick: 120ms;
+  --duration-base: 200ms;
+  --duration-mark: 480ms;
+  --duration-stagger: 80ms;
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --animate-*: initial;
+
+  --default-transition-duration: var(--duration-quick);
+  --default-transition-timing-function: var(--ease-in-out);
+  --default-font-family: var(--font-sans);
+}

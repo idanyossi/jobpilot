@@ -2,6 +2,20 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-03: tokens in code (ticket #25)
+
+The approved design is now code: every token lives in `frontend/src/styles/theme.css` (Tailwind v4), explained in [tokens.md](tokens.md) and rendered at `/style-guide` in development. No value changed. Decisions:
+
+- **Light and dark in one definition:** each colour is a `light-dark()` value, following the system theme through `color-scheme`. The theme toggle (#26) sets `color-scheme` on `<html>`.
+- **Only approved tokens compile.** Tailwind's default colours, sizes, radii, shadows and easings are removed, and spacing is limited to the approved steps (plus 0).
+- **Renamed type token: `sheet` became `experience`.** Tailwind's `text-*` utilities cover both colour and size, so `text-sheet` set the Sheet colour instead of the 19 px size. Same value, new name.
+- **Two tokens the design implied but didn't name:**
+  - `cta` (36 → 56 px, serif 700) for the final call to action's heading, which the README specifies as "between h2 and h1".
+  - `sheet-edge`, which is transparent in light and Rule in dark, so a paper surface uses one class pair (`border-sheet-edge shadow-sheet`) for "shadow in light, Rule border in dark".
+- **Line-length tokens:** `max-w-prose` (68ch), `max-w-lead` (60ch) and `max-w-content` (72rem), from the README's measures.
+- **Fonts self-hosted** as static Latin woff2 files (Alegreya 400, 400 italic, 600, 700; Alegreya Sans 400, 700) under the SIL OFL, with each licence next to its files. Static files beat the variable font because a page loads only the weights it uses.
+- **Not yet:** Noto Sans Hebrew is left to the Hebrew accessibility statement's ticket, which loads it on that page only.
+
 ## 2026-12-02: initial design language (ticket #24)
 
 Approved by the author in the ticket #24 session.

@@ -43,7 +43,7 @@ export default function Demo() {
         data-marks={marks.waiting ? 'waiting' : undefined}
         className="mt-12 grid gap-12 lg:grid-cols-11 lg:gap-8"
       >
-        <Result key={posting.id} posting={posting} onHover={setHovered} />
+        <Result key={posting.id} posting={posting} hovered={hovered} onHover={setHovered} />
         <ExperienceSheet key={`sheet-${posting.id}`} posting={posting} hovered={hovered} />
       </div>
 
@@ -106,9 +106,11 @@ function PostingPicker({
 
 function Result({
   posting,
+  hovered,
   onHover,
 }: {
   posting: JobPosting
+  hovered: number | null
   onHover: (reason: number | null) => void
 }) {
   const { score, reasons, gaps } = posting.match
@@ -142,7 +144,17 @@ function Result({
         onMouseLeave={() => onHover(null)}
       >
         {reasons.map((reason, index) => (
-          <li key={reason.text} className="ps-1" onMouseEnter={() => onHover(index + 1)}>
+          <li
+            key={reason.text}
+            onMouseEnter={() => onHover(index + 1)}
+            // The hovered reason takes the Pen rule its cited lines carry; the
+            // others fade to Graphite. Visual only: reasons aren't controls.
+            className={`border-s-3 ps-2 transition-colors duration-quick ${
+              hovered === index + 1
+                ? 'border-pen'
+                : `border-transparent ${hovered === null ? '' : 'text-graphite'}`
+            }`}
+          >
             {reason.text}
           </li>
         ))}

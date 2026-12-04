@@ -62,8 +62,8 @@ OAuth refresh token (encrypted) → fetch new messages since the last sync → c
 ## Security decisions
 
 - **BYO API key** is encrypted with AES-256-GCM using a master key from `JOBPILOT_MASTER_KEY`. It is never returned to the client; the UI shows only the last 4 characters.
-- **Gmail** uses OAuth with the read-only scope plus send-to-self only. During development the Google app stays in testing mode (up to 100 test users), so no Google security review is needed.
-- **Prompt injection**: email bodies and job postings are untrusted. They go to the LLM only as data, inside delimited blocks. The LLM can only return a constrained JSON schema (a label and a short reason), never actions. Side effects such as sending the digest email are performed by code, always to the account owner.
+- **Gmail** uses OAuth with the read-only scope only: JobPilot can’t send, delete or change email. During development the Google app stays in testing mode (up to 100 test users), so no Google security review is needed.
+- **Prompt injection**: email bodies and job postings are untrusted. They go to the LLM only as data, inside delimited blocks. The LLM can only return a constrained JSON schema (a label and a short reason), never actions. Side effects such as sending the digest email are performed by code, always to the account owner, and never through their Gmail. How the digest is delivered is decided when it is built.
 
 ## Why these choices
 

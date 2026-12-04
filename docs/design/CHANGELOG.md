@@ -11,6 +11,7 @@ Dated entries, newest first. Each entry says what changed in the design language
 - **Hero headline:** a new token `--container-headline` (820 px, `max-w-headline`). From `lg` it wraps normally rather than balanced, so it breaks as drawn.
 - **Diagram:** left to right from `lg`, top to bottom below it, because the wide drawing's text gets too small in a narrower column. Its accessible name, which describes the connections, is new wording.
 - **Architecture:** [ARCHITECTURE.md](../ARCHITECTURE.md) gained the arrow from the API to the AI provider that the approved diagram draws.
+- **Gmail is strictly read-only** (author’s decision). The trust copy stands, and ARCHITECTURE.md no longer asks for a send scope, so the weekly digest needs another way to be delivered.
 - **Cited line in the bullet sample:** its own block under "From:", so it has one unbroken Pen rule.
 - **Step numbers** sit in a 64 px pen ring.
 

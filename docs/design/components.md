@@ -8,6 +8,8 @@ All components use tokens only and native elements. Tap targets are at least 48 
 |---|---|
 | [Button and ButtonLink](#button-and-buttonlink) | The one main action in a view |
 | [TextLink](#textlink) | Every other link |
+| [TextField](#textfield) | One labelled input |
+| [Form and FormStatus](#form-and-formstatus) | A form that checks itself, and what it says after a submit |
 | [Surface](#surface) | A sheet of paper lying on the page |
 | [Icons](#icons) | Small inline marks next to text or in a control |
 | [Pen marks](#pen-marks) | The ring round a number, the stroke under the signature |
@@ -25,7 +27,7 @@ All components use tokens only and native elements. Tap targets are at least 48 
 
 **When to use it:** for the one thing you most want the reader to do. Anything secondary is a text link. **`compact`** (on `ButtonLink`) is for the header, beside text links: 32 px tall, with a 48 px tap target.
 
-There is no secondary or outline button: add one here, with its reason, if a screen needs it. A disabled style arrives with the first form that needs one.
+There is no secondary or outline button: add one here, with its reason, if a screen needs it. There is no disabled style yet: the signup and login forms send nothing, so their button never waits. Add one with the first request.
 
 ## TextLink
 
@@ -40,6 +42,24 @@ There is no secondary or outline button: add one here, with its reason, if a scr
 - **How it moves:** CSS only (`.pen-link` in `index.css`). The draw is a `clip-path` opening on the stroke; on a right-to-left page the stroke is mirrored, so it opens from the right.
 
 The one link without an underline is the header's "JobPilot" wordmark, which is a logo.
+
+## TextField
+
+[`TextField.tsx`](../../frontend/src/components/TextField.tsx). A visible `<label>`, an optional hint, a native `<input>` and an optional error, in that order.
+
+- **Look:** Sheet, a Rule border, `sm` radius, `body` text (so phones don't zoom in on focus), 48 px tall.
+- **Pass** `label`, and the `type`, `name` and `autoComplete` that say what the field is. Other props go to the `<input>`.
+- **`hint`**: what the field accepts, in Graphite `caption`, before the reader types.
+- **`error`**: what's wrong and how to fix it, as a reviewer's note under the field: Alegreya italic `experience` in Error, turned −1°, after a `PenAlert` whose ring draws itself once. It sets `aria-invalid`; the box itself doesn't change.
+- **Association:** the hint and the error are the input's `aria-describedby`. The error isn't a live region by itself; the form announces it (below).
+
+## Form and FormStatus
+
+[`Form.tsx`](../../frontend/src/components/Form.tsx).
+
+- **`Form`** is a `<form>` with `noValidate`, so errors appear in the fields rather than in browser bubbles. `onSubmit` gets the form element; the page never reloads. Give it an accessible name. It's a 24 px grid; end it with a `Button type="submit"`.
+- **`FormStatus`** is a `role="status"` region. Keep it mounted and put the outcome in it, so screen readers hear it. Give each outcome a new `key` so a repeated one is announced again.
+- **Pattern** (see [`pages/auth/AuthPage.tsx`](../../frontend/src/pages/auth/AuthPage.tsx), used by [signup and login](README.md#signup-and-login)): validate on submit, focus the first invalid field, and put the errors in the status region visually hidden, because they're already shown at their fields. The success message is shown: Sheet, a Rule border, `sm` radius.
 
 ## Surface
 
@@ -63,8 +83,9 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 [`PenMarks.tsx`](../../frontend/src/components/PenMarks.tsx). Static, decorative marks drawn in Pen.
 
 - **`PenRing`**: a hand-drawn ring laid over a number or letter's box (the header's "J" monogram, the 404 page, the "How it works" step numbers and the demo's Match score). With `draw`, it draws itself once when it mounts (`mark`, ease-out); give it a new `key` to draw it again.
-- **`PenStroke`**: the stroke under the "Built by" signature and under a hovered, focused or current standalone link. It stretches to the width of its box and stays 2 px thick.
-- **`PenArrow`**: a short arrow for a margin note, pointing toward the inline end (mirrored on an RTL page). Used after the demo's "every line is real, nothing invented".
+- **`PenStroke`**: the stroke under the "Built by" signature, under the signup and login headings, and under a hovered, focused or current standalone link. It stretches to the width of its box and stays 2 px thick.
+- **`PenAlert`**: an exclamation mark in the same ring, before an error note, in the note's colour. `draw` works as on `PenRing`.
+- **`PenArrow`**: a short arrow for a margin note, pointing toward the inline end (mirrored on an RTL page). Used after the demo's "every line is real, nothing invented", and mirrored before "nothing leaves this page" on signup and login.
 
 ## Container
 

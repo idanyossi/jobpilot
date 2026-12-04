@@ -102,6 +102,7 @@ export const CONTRAST_PAIRS: { fg: string; bg: string; min: number; use: string 
   { fg: 'pen', bg: 'highlighter', min: 3, use: 'Cited-line rule, focus ring' },
   { fg: 'paper', bg: 'pen', min: 4.5, use: 'Primary button label' },
   { fg: 'paper', bg: 'ink', min: 4.5, use: 'Primary button label on hover' },
+  { fg: 'error', bg: 'paper', min: 4.5, use: 'Form error notes' },
   { fg: 'rule', bg: 'paper', min: 3, use: 'Borders, link underlines' },
   { fg: 'rule', bg: 'sheet', min: 3, use: 'Borders on a sheet' },
   { fg: 'rule', bg: 'desk', min: 3, use: 'Borders, link underlines on the desk' },

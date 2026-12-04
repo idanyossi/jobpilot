@@ -25,6 +25,8 @@
   --color-graphite: light-dark(#4a5366, #a7afbf);
   --color-pen: light-dark(#2440b3, #9db0ff);
   --color-highlighter: light-dark(#ffe14d, #4f4300);
+  /* Form errors, and nothing else: their text and the field's border. */
+  --color-error: light-dark(#a8201a, #ff9d93);
   /* Derived, never used for text. */
   --color-rule: light-dark(#7a8396, #6b7489);
   --color-desk: light-dark(#e6eaf1, #0c1018);

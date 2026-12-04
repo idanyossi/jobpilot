@@ -7,6 +7,8 @@ type Props = {
   className?: string
 }
 
+const RING = 'M40 6C22 1 5 14 4 32s11 29 28 28 29-13 28-29C59 17 48 7 33 6c-5 0-10 1-14 4'
+
 /**
  * A hand-drawn ring around a number. Lay it over the number's box.
  * With `draw`, the ring draws itself once when it mounts (`mark`, ease-out);
@@ -24,10 +26,7 @@ export function PenRing({ className, draw = false }: Props & { draw?: boolean })
       strokeLinecap="round"
       className={`text-pen ${className ?? ''}`}
     >
-      <path
-        d="M40 6C22 1 5 14 4 32s11 29 28 28 29-13 28-29C59 17 48 7 33 6c-5 0-10 1-14 4"
-        {...(draw && { pathLength: 1, className: 'pen-draw' })}
-      />
+      <path d={RING} {...(draw && { pathLength: 1, className: 'pen-draw' })} />
     </svg>
   )
 }
@@ -50,6 +49,30 @@ export function PenArrow({ className }: Props) {
       className={`text-pen rtl:-scale-x-100 ${className ?? ''}`}
     >
       <path d="M2 16c12-8 26-11 40-8 6 1 12 3 18 6M50 6l10 8-12 4" />
+    </svg>
+  )
+}
+
+/**
+ * An exclamation mark in a hand-drawn ring, before an error note: the same ring
+ * as PenRing, in the note's colour. With `draw`, it draws itself once when it
+ * mounts.
+ */
+export function PenAlert({ className, draw = false }: Props & { draw?: boolean }) {
+  const drawn = draw ? { pathLength: 1, className: 'pen-draw' } : {}
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 64 64"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      className={className}
+    >
+      {/* Heavier than PenRing's, so the lines stay about 2 px at 24 px. */}
+      <path d={RING} strokeWidth="5" {...drawn} />
+      <path d="M34 18l-3 19M30 47v.5" strokeWidth="6" />
     </svg>
   )
 }

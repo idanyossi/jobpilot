@@ -2,6 +2,17 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-04: signup and login forms (ticket #28)
+
+`/signup` and `/login` are now real forms, and `TextField`, `Form` and `FormStatus` are new components ([components.md](components.md#textfield)). The author approved the copy, the 8-character minimum and the error colour.
+
+- **Seventh colour, `error`:** `#A8201A` / `#FF9D93`, for form errors only. One new contrast pair: on Paper (6.79, 8.88).
+- **Errors are red-pen notes** (Alegreya italic, −1°, after the new `PenAlert`, an exclamation mark in a pen ring), and the field's box doesn't change. The author found a red box too ordinary, and rejected a circle or stroke drawn on the box, a ruled-line field, a red start-edge rule and a hooked arrow before the note.
+- **Less plain:** a pen stroke under each heading and the margin note "nothing leaves this page" (new copy, approved by the author) beside the button.
+- **Copy** for both pages, the errors and the status is in [README.md](README.md#signup-and-login).
+- **Errors** appear on submit, with focus on the first invalid field and every error announced; typing updates or clears them.
+- **No disabled button style:** nothing is sent, so the button never waits.
+
 ## 2026-12-04: pen links and header monogram (ticket #39)
 
 The author found blue underlined links bland and approved this direction from mockups. No colour or token value changed.

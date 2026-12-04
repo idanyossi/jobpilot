@@ -1,21 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { DEV_ROUTES, PUBLIC_ROUTES } from './routes.ts'
 
-// Every route in src/routes.tsx, plus an unknown path for the 404 page. Add new
-// routes here: they get the keyboard, overflow and axe checks.
-const ROUTES = [
-  '/',
-  '/signup',
-  '/login',
-  '/privacy',
-  '/terms',
-  '/accessibility',
-  '/he/accessibility',
-  '/style-guide',
-  '/no-such-page',
-]
+// The whole-site checks (ticket #32): every route in ./routes.ts, in both
+// themes, on a phone and a desktop.
+const ROUTES = [...PUBLIC_ROUTES, ...DEV_ROUTES]
 const SCHEMES = ['light', 'dark'] as const
 const WIDTHS = { phone: { width: 375, height: 812 }, desktop: { width: 1280, height: 800 } }
+
+/** How far the page can be scrolled sideways. */
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 async function open(page: Page, route: string) {
   await page.goto(route)
@@ -25,6 +20,21 @@ async function open(page: Page, route: string) {
 // Like Safari by default, Playwright's WebKit tabs to form controls but not to
 // links, with no setting to change it, so keyboard order is checked elsewhere.
 const WEBKIT_SKIP = 'WebKit does not Tab to links'
+
+/** Whether the focused element shows its focus ring, on screen. Runs in the page. */
+function hasVisibleRing() {
+  const element = document.activeElement
+  if (!element || element === document.body) return false
+  const style = getComputedStyle(element)
+  const box = element.getBoundingClientRect()
+  return (
+    style.outlineStyle !== 'none' &&
+    parseFloat(style.outlineWidth) >= 2 &&
+    // On screen, not parked outside it.
+    box.bottom > 0 &&
+    box.top < window.innerHeight
+  )
+}
 
 /**
  * Presses Tab through the whole page. Returns, in focus order, each stop's
@@ -49,25 +59,25 @@ async function tabThrough(page: Page) {
     })
   })
 
-  const stops: { label: string; ring: boolean }[] = []
+  const stops: { label: string; ring: boolean; state: string }[] = []
   for (let press = 0; press < expected.length; press++) {
     await page.keyboard.press('Tab')
-    // The ring's colour fades in over `duration-quick`, so poll for it.
-    const handle = await page.waitForFunction(() => {
-      const element = document.activeElement
-      if (!element || element === document.body) return { id: null, ring: false }
-      const style = getComputedStyle(element)
-      const box = element.getBoundingClientRect()
-      const ring =
-        style.outlineStyle !== 'none' &&
-        parseFloat(style.outlineWidth) >= 2 &&
-        // On screen, not parked outside it.
-        box.bottom > 0 &&
-        box.top < window.innerHeight
-      return { id: element.getAttribute('data-tab-id'), ring }
+    // Wait for it: on a long page, Firefox can scroll to the newly focused
+    // element a frame or more after the key press.
+    const ring = await page.waitForFunction(hasVisibleRing, undefined, { timeout: 2000 }).then(
+      () => true,
+      () => false,
+    )
+    const { id, state } = await page.evaluate(() => {
+      const element = document.activeElement!
+      const { outlineStyle, outlineWidth } = getComputedStyle(element)
+      const top = Math.round(element.getBoundingClientRect().top)
+      return {
+        id: element.getAttribute('data-tab-id'),
+        state: `outline ${outlineStyle} ${outlineWidth}, top ${top} of ${window.innerHeight}`,
+      }
     })
-    const { id, ring } = await handle.jsonValue()
-    stops.push({ label: id === null ? 'nothing' : expected[Number(id)], ring })
+    stops.push({ label: id === null ? 'nothing' : expected[Number(id)], ring, state })
   }
   return { expected, stops }
 }
@@ -89,38 +99,100 @@ for (const route of ROUTES) {
 
         // Every interactive element, once each, in document order.
         expect(stops.map((stop) => stop.label)).toEqual(expected)
-        expect(stops.filter((stop) => !stop.ring).map((stop) => stop.label)).toEqual([])
+        expect(stops.filter((stop) => !stop.ring)).toEqual([])
       })
     }
   }
 
-  test(`${route}: no horizontal overflow at 375px or desktop width`, async ({ page }) => {
-    for (const viewport of Object.values(WIDTHS)) {
+  for (const scheme of SCHEMES) {
+    test(`${route}: no horizontal overflow at 375px or desktop width (${scheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      for (const viewport of Object.values(WIDTHS)) {
+        await page.setViewportSize(viewport)
+        await open(page, route)
+        expect(await overflow(page), `at ${viewport.width}px`).toBeLessThanOrEqual(0)
+      }
+    })
+
+    for (const [size, viewport] of Object.entries(WIDTHS)) {
+      test(`${route}: no axe violations (WCAG 2.2 AA, ${scheme}, ${size})`, async ({
+        page,
+        browserName,
+      }) => {
+        // The accessibility scan runs in Chromium only; layout checks run everywhere.
+        test.skip(browserName !== 'chromium', 'axe scan runs in Chromium only')
+
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+        await page.setViewportSize(viewport)
+        await open(page, route)
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
+  // WCAG 1.4.10 asks for reflow at 320 px, 1.4.4 for text at 200%, and 1.4.12
+  // for the reader's own text spacing.
+  test(`${route}: reflows at 320px, with 200% text and wider text spacing`, async ({ page }) => {
+    for (const [name, viewport, css] of [
+      ['320px', { width: 320, height: 640 }, ''],
+      ['200% text', WIDTHS.desktop, 'html { font-size: 200% }'],
+      [
+        'text spacing at 320px',
+        { width: 320, height: 640 },
+        `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+             word-spacing: 0.16em !important } p { margin-block-end: 2em !important }`,
+      ],
+    ] as const) {
       await page.setViewportSize(viewport)
       await open(page, route)
-
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      )
-      expect(overflow, `at ${viewport.width}px`).toBeLessThanOrEqual(0)
+      if (css) await page.addStyleTag({ content: css })
+      expect(await overflow(page), name).toBeLessThanOrEqual(0)
     }
   })
-
-  for (const scheme of SCHEMES) {
-    test(`${route}: no axe violations (WCAG 2.2 AA, ${scheme})`, async ({ page, browserName }) => {
-      // The accessibility scan runs in Chromium only; layout checks run everywhere.
-      test.skip(browserName !== 'chromium', 'axe scan runs in Chromium only')
-
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-      await open(page, route)
-
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      expect(results.violations).toEqual([])
-    })
-  }
 }
+
+test('“Back to top” takes keyboard focus up with the page', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', WEBKIT_SKIP)
+
+  await open(page, '/privacy')
+  await page.getByRole('link', { name: 'Back to top' }).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('banner').getByRole('link', { name: 'JobPilot' })).toBeFocused()
+})
+
+test('short links still have a 44px tap target', async ({ page }) => {
+  await page.setViewportSize(WIDTHS.phone)
+  await open(page, '/')
+
+  for (const link of [
+    page.getByRole('banner').getByRole('link', { name: 'Log in' }),
+    page.getByRole('contentinfo').getByRole('link', { name: 'Terms' }),
+  ]) {
+    await link.scrollIntoViewIfNeeded()
+    // 21 px from its centre in each direction still lands on the link.
+    const hits = await link.evaluate((a) => {
+      const box = a.getBoundingClientRect()
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      return [
+        [-21, 0],
+        [21, 0],
+        [0, -21],
+        [0, 21],
+      ].map(([dx, dy]) => a.contains(document.elementFromPoint(x + dx, y + dy)))
+    })
+    expect(hits).toEqual([true, true, true, true])
+  }
+})
 
 test('the skip link is first, shows on focus and moves focus to main', async ({
   page,

@@ -77,6 +77,27 @@
   }
 }
 
+/*
+ * Forced colours (Windows contrast themes) drop the gradient above, set the
+ * text in the system's MarkText and paint a page-coloured plate behind it,
+ * which together hide the line. Opt out, and use the system's own highlight
+ * pair instead.
+ */
+@media (forced-colors: active) {
+  .highlighter-sweep {
+    forced-color-adjust: none;
+    background-color: Mark;
+    background-image: none;
+    color: MarkText;
+    border-color: CanvasText;
+  }
+
+  .highlighter-sweep.faded {
+    background-color: Canvas;
+    color: CanvasText;
+  }
+}
+
 /* The score and reasons arriving when the selection changes. */
 .result-swap {
   animation: result-swap var(--duration-base) var(--ease-in-out) backwards;

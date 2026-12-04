@@ -2,6 +2,16 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-04: whole-site audit (ticket #32)
+
+Fixes from the accessibility, privacy and performance audit ([results](../accessibility-audit.md)). No colour, token or copy changed.
+
+- **Forced colours** (Windows contrast themes): cited lines use the system's `Mark` and `MarkText`, uncited lines show no rule, and the primary button gets a border. A highlight drawn with a background image, or a control with no border, disappears there.
+- **Focus follows scrolling:** "Back to top" now moves focus to the header, and a link to the page already shown returns to its top.
+- **Tap targets:** short standalone links ("Log in", "Terms") are widened past 44 px by an invisible box. Nothing moves.
+- **Font preload:** Alegreya 700 and Alegreya Sans 400 and 700 are fetched early, which removed the layout shift as fonts swapped in.
+- **Accepted deviation:** the theme control stays one light/dark button (#39), though spec #1 asks for light / dark / system.
+
 ## 2026-12-04: legal pages and the Hebrew accessibility statement (ticket #31)
 
 Privacy policy, terms of use and the accessibility statement in English and Hebrew, each marked as a draft until a lawyer reviews it. The author approved the copy. Layout and rules in [README.md](README.md#legal-pages). No colour or token value changed.

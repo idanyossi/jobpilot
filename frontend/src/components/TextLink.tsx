@@ -24,7 +24,9 @@ export default function TextLink({ variant = 'inline', className = '', ...rest }
   if (variant === 'standalone') {
     props = {
       ...rest,
-      className: `pen-link inline-flex min-h-12 items-center no-underline ${className}`,
+      // The `after` box widens the tap target of a short word ("Terms") past
+      // 44 px without moving anything.
+      className: `pen-link relative inline-flex min-h-12 items-center no-underline after:absolute after:inset-y-0 after:-inset-x-1 after:content-[''] ${className}`,
       children: (
         <span className="pen-link-text inline-flex items-center gap-1">
           {rest.children as ReactNode}

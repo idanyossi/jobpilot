@@ -81,7 +81,7 @@ Alegreya's default figures are old-style (descending), which suit running text. 
 
 ### Font files and licence
 
-The fonts are served by the app itself, so no font request leaves the site's origin. The files are in `frontend/src/assets/fonts/`, declared in `frontend/src/styles/fonts.css`, and Vite fingerprints them into the build.
+The fonts are served by the app itself, so no font request leaves the site's origin. `index.html` preloads the three faces every page shows first (Alegreya 700, Alegreya Sans 400 and 700), so the text doesn't jump when they arrive; keep that list in step with what pages show first. The files are in `frontend/src/assets/fonts/`, declared in `frontend/src/styles/fonts.css`, and Vite fingerprints them into the build.
 
 - Alegreya 400, 400 italic, 600 and 700, and Alegreya Sans 400 and 700, Latin subset, woff2 (about 140 KB for all six; a page downloads only the weights it uses).
 - Taken from Fontsource's npm packages (`@fontsource/alegreya` and `@fontsource/alegreya-sans`, 5.3.0), which repackage the Google Fonts builds. They're committed as files rather than installed as a dependency.

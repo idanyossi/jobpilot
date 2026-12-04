@@ -37,7 +37,8 @@ We chose this over the common generated-page defaults (cream and terracotta, nea
    - Focus is always visible.
    - Tap targets are at least 44 × 44 px.
    - Reduced motion is respected.
-   - Content reflows at 375 px and at 200% zoom without sideways scrolling.
+   - Content reflows at 320 px and at 200% zoom without sideways scrolling.
+   - It survives forced colours: nothing relies on a background image or a borderless fill to be seen.
 6. **Direction-ready.** Layout uses CSS logical properties (`padding-inline`, `margin-block`, `inset-inline-start`, `border-inline-start`). Content is start-aligned, so a Hebrew page with `dir="rtl"` mirrors with no extra CSS. Nothing on the landing page is centred.
 7. **Private by default.** No third-party requests (fonts, icons and scripts are all served by us), no cookies, no analytics, no accessibility overlay widget.
 

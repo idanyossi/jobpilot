@@ -95,6 +95,53 @@
 }
 
 /*
+ * A standalone link (TextLink, nav and footer rows). At rest its text has a
+ * thin Rule underline. On hover, keyboard focus, or as the current section,
+ * the underline fades out and then the pen stroke draws from the start edge;
+ * leaving, the stroke un-draws and then the underline returns. The delays keep
+ * the two from ever showing together. Reduced motion zeroes the durations and
+ * delays, so they just swap.
+ */
+.pen-link {
+  --pen-link-draw: calc(var(--duration-base) * 1.5);
+}
+
+.pen-link-text {
+  position: relative;
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  /* Leaving: wait for the stroke to un-draw. */
+  transition: text-decoration-color var(--duration-stagger) var(--ease-in-out) var(--pen-link-draw);
+}
+
+.pen-link-stroke {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(100% - 0.3em);
+  /* Both sizes set: an SVG would otherwise keep its own aspect ratio. */
+  inline-size: 100%;
+  block-size: 0.5em;
+  pointer-events: none;
+  /* Clipped away from the inline end. clip-path has no logical form, so an
+     RTL page mirrors the whole stroke instead (rtl:-scale-x-100). */
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--pen-link-draw) var(--ease-out);
+}
+
+.pen-link:is(:hover, :focus-visible, [aria-current='location']) .pen-link-text {
+  text-decoration-color: transparent;
+  transition-delay: 0s;
+}
+
+.pen-link:is(:hover, :focus-visible, [aria-current='location']) .pen-link-stroke {
+  clip-path: inset(0 0 0 0);
+  /* Wait for the underline to fade. */
+  transition-delay: var(--duration-stagger);
+}
+
+/*
  * Base styles. Logical properties only (no left/right/top/bottom margins,
  * paddings, borders or insets), so a dir="rtl" page mirrors with no extra CSS.
  */
@@ -161,16 +208,14 @@
     text-wrap: pretty;
   }
 
-  /* Links are always underlined: Pen against Ink is only ~1.9:1. */
+  /* A link in running text: Ink with a permanent Pen underline. Links on
+     their own row are drawn differently (.pen-link, above). */
   a {
-    color: var(--color-pen);
+    color: var(--color-ink);
     text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.15em;
-  }
-
-  a:hover {
+    text-decoration-color: var(--color-pen);
     text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
   }
 
   /* Visible focus on everything interactive: a 2 px Pen ring, 2 px out. */

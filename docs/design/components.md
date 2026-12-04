@@ -27,12 +27,15 @@ All components use tokens only and native elements. Tap targets are at least 48 
 
 ## TextLink
 
-[`TextLink.tsx`](../../frontend/src/components/TextLink.tsx). Pen, always underlined, thicker underline on hover. Pass `to` for a page of this app, or `href` for another site or an anchor.
+[`TextLink.tsx`](../../frontend/src/components/TextLink.tsx). Ink text, underlined at rest ([the link rules](README.md#links)). Pass `to` for a page of this app, or `href` for another site or an anchor.
 
 | Variant | When |
 |---|---|
-| `inline` (default) | In running text. A plain `<a>` already looks like this. |
-| `standalone` | A link on its own row (header, footer): 48 px tall, with room for an icon. |
+| `inline` (default) | In running text: a permanent 2px Pen underline. A plain `<a>` already looks like this. |
+| `standalone` | A link on its own row (header, footer): 48 px tall, with room for an icon. A Rule underline that gives way to a pen stroke on hover and focus. |
+
+- **Current section:** pass `aria-current="location"` to a standalone link to keep its stroke drawn. The header does this.
+- **How it moves:** CSS only (`.pen-link` in `index.css`). The draw is a `clip-path` opening on the stroke; on a right-to-left page the stroke is mirrored, so it opens from the right.
 
 The one link without an underline is the header's "JobPilot" wordmark, which is a logo.
 
@@ -57,8 +60,8 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 
 [`PenMarks.tsx`](../../frontend/src/components/PenMarks.tsx). Static, decorative marks drawn in Pen.
 
-- **`PenRing`**: a hand-drawn ring laid over a number's box (the 404 page, the "How it works" step numbers and the demo's Match score). With `draw`, it draws itself once when it mounts (`mark`, ease-out); give it a new `key` to draw it again.
-- **`PenStroke`**: the stroke under the "Built by" signature. It stretches to the width of its box.
+- **`PenRing`**: a hand-drawn ring laid over a number or letter's box (the header's "J" monogram, the 404 page, the "How it works" step numbers and the demo's Match score). With `draw`, it draws itself once when it mounts (`mark`, ease-out); give it a new `key` to draw it again.
+- **`PenStroke`**: the stroke under the "Built by" signature and under a hovered, focused or current standalone link. It stretches to the width of its box and stays 2 px thick.
 - **`PenArrow`**: a short arrow for a margin note, pointing toward the inline end (mirrored on an RTL page). Used after the demo's "every line is real, nothing invented".
 
 ## Container
@@ -70,7 +73,7 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 [`Layout.tsx`](../../frontend/src/components/Layout.tsx) wraps every route (see `routes.tsx`), so a page renders only what goes in `<main>`, inside a [`Page`](../../frontend/src/components/Page.tsx) that sets the title, language and direction.
 
 - **Skip link:** "Skip to content" is first in tab order, parked above the page until focused. It moves focus to `<main>`.
-- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the wordmark (to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit.
+- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the pen-ringed "J" and serif wordmark (to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit. The section in view is marked with `aria-current="location"` by [`useCurrentSection`](../../frontend/src/useCurrentSection.ts) (`IntersectionObserver`, no scroll listener).
 - **Main:** takes the spare height, so the footer sits at the bottom of a short page.
 - **Footer** ([`SiteFooter.tsx`](../../frontend/src/components/SiteFooter.tsx)): on Desk with a Rule top border. Wordmark and summary, the "JobPilot" and "Legal" link groups (each a named `<nav>`), the "Built by" signature with GitHub and LinkedIn, and "Back to top".
 - **After following a link** inside the app, the page scrolls to the top and focus moves to `<main>`, as a full page load would. Back and Forward are left to the browser.

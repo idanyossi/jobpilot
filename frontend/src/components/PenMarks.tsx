@@ -54,7 +54,10 @@ export function PenArrow({ className }: Props) {
   )
 }
 
-/** The stroke under the "Built by" signature. It stretches to its box. */
+/**
+ * The stroke under the "Built by" signature and under a hovered standalone
+ * link. It stretches to its box, keeping a 2 px line at any width.
+ */
 export function PenStroke({ className }: Props) {
   return (
     <svg
@@ -68,7 +71,7 @@ export function PenStroke({ className }: Props) {
       strokeLinecap="round"
       className={`block text-pen ${className ?? ''}`}
     >
-      <path d="M2 9C38 4 82 2 120 4s30 4 38-1" />
+      <path d="M2 9C38 4 82 2 120 4s30 4 38-1" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

@@ -90,9 +90,17 @@ function Components() {
         <p>
           An <TextLink to="/privacy">inline link</TextLink> sits in running text.
         </p>
-        <TextLink to="/terms" variant="standalone">
-          A standalone link, on its own row
-        </TextLink>
+        <div className="flex flex-wrap gap-6">
+          <TextLink to="/terms" variant="standalone">
+            A standalone link, on its own row
+          </TextLink>
+          <TextLink to="/terms" variant="standalone" aria-current="location">
+            Marked as the current section
+          </TextLink>
+        </div>
+        <p className="mt-2 max-w-prose text-caption text-graphite">
+          Hover or Tab to the first standalone link: its underline fades, then the pen stroke draws.
+        </p>
       </Group>
       <Group title="Surface">
         <div className="bg-desk p-8">

@@ -2,6 +2,18 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-04: pen links and header monogram (ticket #39)
+
+The author found blue underlined links bland and approved this direction from mockups. No colour or token value changed.
+
+- **Link rule replaced.** "Links are always underlined" in Pen is now: Ink text; nav and footer links have a 1px Rule underline that gives way to a pen stroke on hover and focus; inline links keep a permanent 2px Pen underline ([README](README.md#links)). Pen is no longer the resting colour of links.
+- **Sequence:** underline fades (`stagger`), then the stroke draws (1.5 × `base`, so it reads as drawn without feeling slow), and the reverse on leave, so the two never overlap. Reduced motion swaps them instantly.
+- **Inline links have no hover change.** The old thicker underline on hover is gone.
+- **All standalone links** follow the nav and footer rule, including "Try the demo" and "Read the source", and the skip link follows the inline one.
+- **Header "B":** a pen-ringed "J" monogram beside "JobPilot" in Alegreya 700, in place of the Alegreya Sans wordmark.
+- **Current section:** the header marks the section crossing a line 40% down the viewport with the pen stroke and `aria-current="location"`. Between linked sections, nothing is marked.
+- **Rule underline contrast** was already above 3:1 against Paper (3.55 light, 3.79 dark) and Desk (3.16, 4.07).
+
 ## 2026-12-04: interactive Match demo (ticket #30)
 
 The demo slot on `/` is now the interactive demo, with the approved data, copy and motion. No colour or token value changed. Details in [components.md](components.md#match-demo).

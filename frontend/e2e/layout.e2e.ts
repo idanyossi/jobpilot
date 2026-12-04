@@ -36,7 +36,12 @@ async function tabThrough(page: Page) {
       'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])',
     )
     // Not what CSS hides at this width, such as the header's links on a phone.
-    const shown = [...elements].filter((element) => element.checkVisibility())
+    // A radio group is one Tab stop, its checked radio (arrow keys move inside).
+    const shown = [...elements].filter(
+      (element) =>
+        element.checkVisibility() &&
+        !(element instanceof HTMLInputElement && element.type === 'radio' && !element.checked),
+    )
     return shown.map((element, index) => {
       element.setAttribute('data-tab-id', String(index))
       return `${index} ${element.tagName.toLowerCase()} ${element.textContent?.trim()}`

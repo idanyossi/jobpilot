@@ -14,6 +14,7 @@ All components use tokens only and native elements. Tap targets are at least 48 
 | [Theme toggle](#theme-toggle) | Light / Dark / System, in the header |
 | [Container](#container) | The content width and gutters |
 | [Page layout](#page-layout) | Skip link, header, main and footer around every page |
+| [Match demo](#match-demo) | The landing page's interactive demo |
 
 ## Button and ButtonLink
 
@@ -56,8 +57,9 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 
 [`PenMarks.tsx`](../../frontend/src/components/PenMarks.tsx). Static, decorative marks drawn in Pen.
 
-- **`PenRing`**: a hand-drawn ring laid over a number's box (the 404 page and the "How it works" step numbers; later the Match score).
+- **`PenRing`**: a hand-drawn ring laid over a number's box (the 404 page, the "How it works" step numbers and the demo's Match score). With `draw`, it draws itself once when it mounts (`mark`, ease-out); give it a new `key` to draw it again.
 - **`PenStroke`**: the stroke under the "Built by" signature. It stretches to the width of its box.
+- **`PenArrow`**: a short arrow for a margin note, pointing toward the inline end (mirrored on an RTL page). Used after the demo's "every line is real, nothing invented".
 
 ## Container
 
@@ -101,3 +103,24 @@ The logic is in [`theme/theme.ts`](../../frontend/src/theme/theme.ts).
 - **Blocked storage** (some private modes): the choice still applies, and lasts until the page is closed.
 - **Switching** cross-fades over `duration-base` in browsers with view transitions, and is instant elsewhere and under reduced motion.
 - Other open tabs pick up a change when they're next loaded.
+
+## Match demo
+
+[`pages/landing/Demo.tsx`](../../frontend/src/pages/landing/Demo.tsx), with its scripted data in [`demo/demoData.ts`](../../frontend/src/pages/landing/demo/demoData.ts) and its sentences in [`demo/wording.ts`](../../frontend/src/pages/landing/demo/wording.ts). It's the only one of its kind, so it lives with the landing sections rather than in `components/`. Layout and copy: [README.md](README.md#demo).
+
+**What it's made of:**
+
+- **Posting picker:** a native radio group (`<fieldset>` and `<legend>Job posting</legend>`). Each choice is a `<label>` on Sheet: company, title and summary. The selected one has a Pen border and a 1 px Pen ring outside it, so it differs by thickness as well as colour. Each radio is named by company and title, and described by the summary.
+- **Result:** the score in a `PenRing` that draws itself, the score word and "Match score N out of 100", then the Match reasons as an ordered list and, if any, the "Not in Tal's experience" line. The ringed number is hidden from assistive tech, because the text beside it says the same.
+- **Experience sheet:** a [Surface](#surface) (`section`, named by its "Tal's experience" heading), turned −0.6° from `lg`. A cited line is a `<mark>` (announced as highlighted) with the Highlighter, a 3 px Pen start-edge rule and the reason numbers in superscript. Screen readers hear "Cited by match reason N." in place of the superscript.
+- **Live region:** a visually hidden `role="status"` (polite). It's empty on load, and on each change it reads the approved sentence, then every reason and any gap.
+
+**Motion** (CSS in `index.css`, durations from the motion tokens):
+
+- `pen-draw`, `highlighter-sweep` and `result-swap` play when their element mounts. The result and the sheet are keyed by posting, so each new choice replays them.
+- The sweep grows from the inline-start edge, staggered by `--sweep-order`.
+- Until the demo first scrolls into view, `data-marks="waiting"` pauses them, so the first playthrough is seen. Without IntersectionObserver, or with reduced motion, nothing waits.
+- Hovering a Match reason fades the highlight off the lines it doesn't cite. This is hover only: reasons aren't controls, so they aren't Tab stops, and the reason numbers on each line carry the same link.
+- Reduced motion zeroes every duration, so the marks appear already drawn.
+
+**Tests:** `Demo.test.tsx` through `renderApp('/')`; `e2e/landing.e2e.ts` for keys, axe on every posting in both themes, the non-colour marking and reduced motion.

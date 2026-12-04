@@ -2,6 +2,18 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-04: interactive Match demo (ticket #30)
+
+The demo slot on `/` is now the interactive demo, with the approved data, copy and motion. No colour or token value changed. Details in [components.md](components.md#match-demo).
+
+- **Live region** reads the approved sentence and then each reason and any gap, for example "… partial match, 2 match reasons. 1. Has tested a React design system for accessibility. 2. Has built backend services like the portal needs. Not in Tal’s experience: Kubernetes." (author's choice). It says nothing on load.
+- **Cited lines** are `<mark>` elements. After the superscript, screen readers hear "Cited by match reason N." (or "match reasons 3 and 4"). This wording is new and approved by the author.
+- **Posting summaries** show in each choice, under company and title, in Graphite `caption` (author's choice; the wireframe didn't place them). The radio's name is company and title; the summary is its description.
+- **Hover only** re-marks a reason's lines. Focus doesn't, because that would make each reason a Tab stop (author's choice).
+- **New pen mark** `PenArrow`, after the margin note, pointing at the sheet.
+- **Superscript numbers** are set in Sans bold `caption`, so they stay legible beside 19 px serif lines.
+- **Selected choice** has a 2 px Pen edge, drawn as the Pen border plus a 1 px Pen ring outside it, so the choices don't shift when the selection moves.
+
 ## 2026-12-04: landing page sections (ticket #29)
 
 `/` now has every section in the approved order, with the approved copy. The demo's section is a placeholder until #30. No colour changed.

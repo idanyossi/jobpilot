@@ -183,7 +183,7 @@ When a Job posting is selected in the demo:
 
 1. The pen ring around the Match score draws itself (`mark`, `ease-out`) while the number and the word (strong, partial or weak) change (`base`).
 2. The highlighter sweeps across each cited Experience line in turn (`mark`, `stagger` between lines). Each line gains its Pen start-edge rule and the number of the Match reason it backs.
-3. Hovering or focusing a Match reason re-marks only that reason's lines. Leaving it restores all of them.
+3. Hovering a Match reason re-marks only that reason's lines. Leaving it restores all of them. (Focus was dropped in #30: reasons aren't controls, so they aren't Tab stops.)
 
 The sequence plays once by itself, the first time the demo enters the viewport, with the default posting selected. After that it plays only when the user acts.
 
@@ -274,7 +274,7 @@ Mobile                              Desktop
 - The Job posting picker is a native radio group: `<fieldset>` with `<legend>Job posting</legend>`, styled as choices on Sheet.
   - Choices have a Rule border and `sm` radius; the selected one has a 2px Pen border.
   - Arrow keys move between postings. Desktop lays them out in three columns, mobile stacks them.
-  - Each choice shows the company in bold and the job title beneath.
+  - Each choice shows the company in bold, the job title beneath and the posting's summary in Graphite `caption` (added in #30).
 - **Result column** (desktop 5/11 of the width):
   - The pen ring with the score.
   - The word in `lead` 700 (Strong match, Partial match, Weak match), with "Match score N out of 100" in Graphite beneath.
@@ -289,7 +289,8 @@ Mobile                              Desktop
   - Desktop only, under the reasons, pointing at the sheet.
   - Set in Alegreya italic in Pen, rotated −2°: "every line is real, nothing invented".
   - It's decorative, so it gets `aria-hidden="true"`. Its message also appears in the trust section.
-- **Live region** (`aria-live="polite"`), updated on each change: "Kettleby Freight, senior backend engineer: match score 86 out of 100, strong match, 4 match reasons."
+- **Live region** (`aria-live="polite"`), updated on each change: "Kettleby Freight, senior backend engineer: match score 86 out of 100, strong match, 4 match reasons.", followed by each numbered reason and any "Not in Tal's experience" line (added in #30).
+- **Cited lines for screen readers:** each is a `<mark>`, and its superscript is read as "Cited by match reason N." (#30).
 
 | Element | Copy |
 |---|---|

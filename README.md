@@ -59,18 +59,36 @@ Check it with `task --version`.
 
 ```bash
 task --list          # every task with a short description
-task ci              # everything CI runs: backend, then frontend
+task ci              # everything CI runs: backend, frontend, e2e, docker
 
-task backend         # go vet + go test
+task backend         # fmt, vet, lint, test, vuln
+task backend:fmt     # fails on unformatted Go files
 task backend:vet
-task backend:test    # DB integration tests run when DATABASE_URL is set, and skip otherwise
+task backend:lint    # golangci-lint
+task backend:test    # tests with coverage
+task backend:vuln    # govulncheck
 
-task frontend        # npm ci (only when the lockfile changed), lint, build
-task frontend:lint
+task frontend        # format, lint, typecheck, test, build
+task frontend:format # Prettier check
+task frontend:lint   # oxlint
+task frontend:typecheck
+task frontend:test   # Vitest with coverage
 task frontend:build
+
+task e2e             # Playwright in Chromium, Firefox, WebKit; axe in Chromium
+task e2e:install     # download the Playwright browsers (large)
+task e2e:test
+
+task docker          # build, smoke
+task docker:build    # build the backend image
+task docker:smoke    # run the image and require /api/health to answer ok
 ```
 
-Run them from the repo root (or any folder inside it). In CI (where `CI` is set), `backend:test` also enables Go's race detector. It is off locally because it needs cgo and a C compiler.
+Run them from the repo root (or any folder inside it). The frontend and e2e tasks run `npm ci` in `frontend/` first when needed.
+
+- **Database tests** need `DATABASE_URL` in the environment (the tasks don't read `.env`). Without it they are skipped locally, but fail in CI (where `CI` is set).
+- **Race detector:** in CI, `backend:test` also enables Go's race detector. It is off locally because it needs cgo and a C compiler.
+- **Docker:** the `docker` tasks, and so `task ci`, need a running Docker daemon. `docker:smoke` also needs a database: by default the one from `docker compose up -d`, or set `SMOKE_DATABASE_URL`.
 
 ### Pre-commit hook
 

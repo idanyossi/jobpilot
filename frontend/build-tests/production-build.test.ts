@@ -51,6 +51,8 @@ test('the fonts ship with the app and the CSS loads nothing from another origin'
     'alegreya-latin-700-normal.woff2',
     'alegreya-sans-latin-400-normal.woff2',
     'alegreya-sans-latin-700-normal.woff2',
+    'noto-sans-hebrew-hebrew-400-normal.woff2',
+    'noto-sans-hebrew-hebrew-700-normal.woff2',
   ])
 
   const css = files

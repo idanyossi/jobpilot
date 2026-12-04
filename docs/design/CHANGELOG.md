@@ -2,6 +2,16 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-04: legal pages and the Hebrew accessibility statement (ticket #31)
+
+Privacy policy, terms of use and the accessibility statement in English and Hebrew, each marked as a draft until a lawyer reviews it. The author approved the copy. Layout and rules in [README.md](README.md#legal-pages). No colour or token value changed.
+
+- **Hebrew route** `/he/accessibility`, right to left. The English header, footer and skip link stay left to right with `lang="en"`.
+- **No Hebrew link in the footer** (author's call), unlike the footer wireframe. The English statement links to the Hebrew one with a small inline link rather than a standalone one, so it isn't a focal point.
+- **Noto Sans Hebrew** 400 and 700 joined both font stacks as the Hebrew fallback, with a `unicode-range`, so only Hebrew pages download it.
+- **New pen mark** `PenOval`, ringing "Draft".
+- **`.legal-text`** (index.css) spaces the pages' headings, paragraphs and lists.
+
 ## 2026-12-04: signup and login forms (ticket #28)
 
 `/signup` and `/login` are now real forms, and `TextField`, `Form` and `FormStatus` are new components ([components.md](components.md#textfield)). The author approved the copy, the 8-character minimum and the error colour.

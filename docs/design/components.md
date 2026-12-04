@@ -85,6 +85,7 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 - **`PenRing`**: a hand-drawn ring laid over a number or letter's box (the header's "J" monogram, the 404 page, the "How it works" step numbers and the demo's Match score). With `draw`, it draws itself once when it mounts (`mark`, ease-out); give it a new `key` to draw it again.
 - **`PenStroke`**: the stroke under the "Built by" signature, under the signup and login headings, and under a hovered, focused or current standalone link. It stretches to the width of its box and stays 2 px thick.
 - **`PenAlert`**: an exclamation mark in the same ring, before an error note, in the note's colour. `draw` works as on `PenRing`.
+- **`PenOval`**: a hand-drawn oval stretched over a word's box, keeping a 2 px line. Rings "Draft" on the legal pages.
 - **`PenArrow`**: a short arrow for a margin note, pointing toward the inline end (mirrored on an RTL page). Used after the demo's "every line is real, nothing invented", and mirrored before "nothing leaves this page" on signup and login.
 
 ## Container

@@ -14,8 +14,11 @@ export default function Layout() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* First in tab order. Parked above the page until it has focus. */}
+      {/* English and left to right on every page, like the header and footer. */}
       <a
         href="#main"
+        lang="en"
+        dir="ltr"
         className="absolute start-4 top-2 z-10 inline-flex min-h-12 -translate-y-24 items-center rounded-sm border border-rule bg-sheet px-4 text-small font-bold focus:translate-y-0"
       >
         Skip to content

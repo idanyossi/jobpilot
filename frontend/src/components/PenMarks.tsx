@@ -98,3 +98,28 @@ export function PenStroke({ className }: Props) {
     </svg>
   )
 }
+
+/**
+ * A hand-drawn oval around a word, like a reviewer ringing "Draft". Lay it
+ * over the word's box; it stretches to fit, keeping a 2 px line.
+ */
+export function PenOval({ className }: Props) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 100 40"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className={`text-pen ${className ?? ''}`}
+    >
+      <path
+        d="M64 4C38 1 6 6 3 20s22 18 48 17 46-6 46-18S80 2 50 4c-8 1-15 3-19 6"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}

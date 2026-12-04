@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import AccessibilityPage from './pages/AccessibilityPage'
+import AccessibilityPageHe from './pages/AccessibilityPageHe'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -21,6 +22,7 @@ export function AppRoutes() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/accessibility" element={<AccessibilityPage />} />
+        <Route path="/he/accessibility" element={<AccessibilityPageHe />} />
         {/* Development only: Vite replaces DEV with false in production builds,
             which removes the route and drops the page from the bundle. */}
         {import.meta.env.DEV && <Route path="/style-guide" element={<StyleGuidePage />} />}

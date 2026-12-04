@@ -145,6 +145,32 @@
  * Base styles. Logical properties only (no left/right/top/bottom margins,
  * paddings, borders or insets), so a dir="rtl" page mirrors with no extra CSS.
  */
+/*
+ * The running text of the legal pages (pages/legal): section headings,
+ * paragraphs and lists, at the prose measure.
+ */
+@layer components {
+  .legal-text {
+    max-width: var(--container-prose);
+  }
+  .legal-text h2 {
+    margin-block-start: var(--spacing-16);
+  }
+  .legal-text h3 {
+    margin-block-start: var(--spacing-8);
+  }
+  .legal-text :is(p, ul) {
+    margin-block-start: var(--spacing-4);
+  }
+  .legal-text ul {
+    padding-inline-start: var(--spacing-6);
+    list-style-type: disc;
+  }
+  .legal-text li + li {
+    margin-block-start: var(--spacing-2);
+  }
+}
+
 @layer base {
   :root {
     /* Follow the system theme. A manual choice sets color-scheme instead. */

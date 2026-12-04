@@ -30,6 +30,18 @@ test.each([
   expectDocument(title)
 })
 
+test('/he/accessibility renders the Hebrew statement, right to left', () => {
+  renderApp('/he/accessibility')
+
+  expect(screen.getByRole('heading', { level: 1, name: 'הצהרת נגישות' })).toBeVisible()
+  expect(document.title).toBe('הצהרת נגישות – JobPilot')
+  expect(document.documentElement).toHaveAttribute('lang', 'he')
+  expect(document.documentElement).toHaveAttribute('dir', 'rtl')
+  // The English header and footer say so.
+  expect(screen.getByRole('banner')).toHaveAttribute('lang', 'en')
+  expect(screen.getByRole('contentinfo')).toHaveAttribute('dir', 'ltr')
+})
+
 test('an unknown path renders the 404 page, whose link leads home', async () => {
   const { user } = renderApp('/no/such/page')
 

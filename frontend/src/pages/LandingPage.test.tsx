@@ -13,6 +13,7 @@ test('the sections follow the spec’s order, under one h1', () => {
   expect(headings).toEqual([
     'H1 Know why a job fits you, line by line.',
     'H2 Try it on a sample resume',
+    'H3 Tal’s experience',
     'H2 What JobPilot does for you',
     'H3 Decide where to apply',
     'H3 Tailor your resume',
@@ -24,7 +25,6 @@ test('the sections follow the spec’s order, under one h1', () => {
     'H2 How it’s built',
     'H2 Apply where you fit, with proof.',
   ])
-  expect(main().getByText('The demo isn’t built yet.')).toBeVisible()
 })
 
 test.each([0, 1])('sign-up call to action %i leads to the signup page', async (index) => {

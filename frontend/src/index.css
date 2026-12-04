@@ -25,6 +25,76 @@
 }
 
 /*
+ * The demo's marks (docs/design/README.md, "The bold element"). Each plays
+ * once when its element mounts, so a new key replays it. Reduced motion zeroes
+ * the durations: the marks then appear already drawn.
+ */
+
+/* The pen ring drawing itself. Its path has pathLength="1" (see PenRing). */
+.pen-draw {
+  stroke-dasharray: 1;
+  animation: pen-draw var(--duration-mark) var(--ease-out) backwards;
+}
+
+@keyframes pen-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/*
+ * The highlighter on a cited Experience line. It grows from the inline-start
+ * edge, so it runs right to left on an RTL page. Set the line's place in the
+ * sequence in --sweep-order (0, 1, 2...) for the stagger. `faded` takes the
+ * highlight off while another Match reason is hovered.
+ */
+.highlighter-sweep {
+  /* Not the browser's own <mark> yellow, which would show mid-sweep. */
+  background-color: transparent;
+  background-image: linear-gradient(var(--color-highlighter), var(--color-highlighter));
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 100% 100%;
+  animation: highlighter-sweep var(--duration-mark) var(--ease-out) backwards;
+  animation-delay: calc(var(--duration-stagger) * var(--sweep-order, 0));
+  transition: background-size var(--duration-base) var(--ease-in-out);
+}
+
+[dir='rtl'] .highlighter-sweep {
+  background-position: 100% 0;
+}
+
+.highlighter-sweep.faded {
+  background-size: 0% 100%;
+}
+
+@keyframes highlighter-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
+/* The score and reasons arriving when the selection changes. */
+.result-swap {
+  animation: result-swap var(--duration-base) var(--ease-in-out) backwards;
+}
+
+@keyframes result-swap {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Until the demo first scrolls into view, its marks wait, so the reader sees
+   them play. */
+[data-marks='waiting'] :is(.pen-draw, .highlighter-sweep, .result-swap) {
+  animation-play-state: paused;
+}
+
+/*
  * Base styles. Logical properties only (no left/right/top/bottom margins,
  * paddings, borders or insets), so a dir="rtl" page mirrors with no extra CSS.
  */

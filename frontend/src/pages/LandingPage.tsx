@@ -1,5 +1,5 @@
 import Page from '../components/Page'
-import DemoSlot from './landing/DemoSlot'
+import Demo from './landing/Demo'
 import FinalCta from './landing/FinalCta'
 import Hero from './landing/Hero'
 import HowItsBuilt from './landing/HowItsBuilt'
@@ -11,7 +11,7 @@ export default function LandingPage() {
   return (
     <Page title="JobPilot">
       <Hero />
-      <DemoSlot />
+      <Demo />
       <HowItWorks />
       <Trust />
       <HowItsBuilt />

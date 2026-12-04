@@ -1,7 +1,7 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button, ButtonLink } from '../components/Button'
 import Container from '../components/Container'
-import { ArrowUpIcon, ContrastIcon } from '../components/icons'
+import { ArrowUpIcon, MoonIcon, SunIcon } from '../components/icons'
 import Page from '../components/Page'
 import { PenRing, PenStroke } from '../components/PenMarks'
 import SiteFooter from '../components/SiteFooter'
@@ -115,7 +115,10 @@ function Components() {
       <Group title="Icons">
         <ul className="flex flex-wrap gap-8 text-small">
           <li className="flex items-center gap-2">
-            <ContrastIcon /> ContrastIcon
+            <MoonIcon /> MoonIcon
+          </li>
+          <li className="flex items-center gap-2">
+            <SunIcon /> SunIcon
           </li>
           <li className="flex items-center gap-2">
             <ArrowUpIcon /> ArrowUpIcon
@@ -137,8 +140,8 @@ function Components() {
       <Group title="Theme toggle">
         <ThemeToggle />
         <p className="mt-2 max-w-prose text-caption text-graphite">
-          It sets the theme of the whole page. The two panels stay light and dark in development
-          whatever you choose. Narrower than 640 px, only the icon shows.
+          It flips the theme of the whole page. The two panels stay light and dark in development
+          whatever you choose.
         </p>
       </Group>
     </>

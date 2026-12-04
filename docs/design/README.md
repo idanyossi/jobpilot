@@ -172,7 +172,7 @@ Body text is capped at 68 characters per line, and the hero lead at 60.
 | `sm` | 4 px | Buttons, inputs, Job posting choices, diagram boxes |
 | `md` | 8 px | The Experience sheet, the tailored-bullet sample |
 | `lg` | 16 px | Reserved for the one large framed surface if a later page needs it |
-| `full` | 9999 px | The theme toggle only |
+| `full` | 9999 px | The theme toggle's circle only |
 
 **Shadow:** there is one shadow token, `sheet`, used only on paper-like surfaces lying on the desk (the Experience sheet and the tailored-bullet sample).
 - Light: `0 1px 2px rgb(26 33 48 / 0.10), 0 12px 28px -12px rgb(26 33 48 / 0.25)`
@@ -219,12 +219,12 @@ The order follows spec #1: header, hero, demo, how it works, trust, how it's bui
 ```
 Mobile
 +------------------------------------+
-| (J) JobPilot   (◐)  Log in [Sign up] |
+| (J) JobPilot   (☾)  Log in [Sign up] |
 +------------------------------------+
 
 Desktop
 +--------------------------------------------------------------------------------------+
-| (J) JobPilot        How it works   How it's built   (◐ System)   Log in    [Sign up] |
+| (J) JobPilot        How it works   How it's built   (☾)    Log in    [Sign up]       |
 |                     ~~~~~~~~~~~~                                                     |
 +--------------------------------------------------------------------------------------+
  (J) = "J" in a pen ring       ~~~ = pen stroke under the section in view
@@ -234,7 +234,8 @@ Desktop
 - **Wordmark** (direction "B", ticket #39): a "J" monogram in a 32 px `PenRing`, then "JobPilot" in Alegreya 700 (`lead`), in Ink. The monogram is decorative (`aria-hidden`), so the link's name stays "JobPilot". It links to `/`.
 - Desktop shows the in-page links "How it works" and "How it's built". Mobile drops them, because the page is one scroll and it has no hamburger menu.
 - **You are here:** the link of the landing section in view carries the pen stroke and `aria-current="location"`. "In view" means the section crosses a line 40% down the viewport, so no link is marked at the top of the page, in a section the header doesn't link to (the demo, trust), or below "How it's built". The marker follows scrolling through `IntersectionObserver`.
-- The theme toggle offers light, dark and system. On desktop it shows the current choice ("System"); on mobile it is icon-only with an accessible name. It's the only pill on the page.
+- The theme toggle is one round button that flips light and dark, showing a moon on a light page and a sun on a dark one ([how it works](components.md#theme-toggle)).
+- **Header controls are small** so they sit beside the links: the toggle is a 32 px circle and "Sign up" is 32 px tall. Both keep a tap target of at least 44 px.
 - "Log in" is a text link to `/login`; "Sign up" is the primary button to `/signup`.
 
 ### Hero

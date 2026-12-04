@@ -12,6 +12,7 @@ The author found blue underlined links bland and approved this direction from mo
 - **All standalone links** follow the nav and footer rule, including "Try the demo" and "Read the source", and the skip link follows the inline one.
 - **Header "B":** a pen-ringed "J" monogram beside "JobPilot" in Alegreya 700, in place of the Alegreya Sans wordmark.
 - **Current section:** the header marks the section crossing a line 40% down the viewport with the pen stroke and `aria-current="location"`. Between linked sections, nothing is marked.
+- **Smaller header controls**, after the author saw them beside the new links: "Sign up" is 32 px tall (`compact`), and the theme `<select>` pill is now a 32 px button that flips light and dark, with new `MoonIcon` and `SunIcon` (`ContrastIcon` is gone). There's no System option to pick; flipping back to the system's theme drops the override.
 - **Rule underline contrast** was already above 3:1 against Paper (3.55 light, 3.79 dark) and Desk (3.16, 4.07).
 
 ## 2026-12-04: interactive Match demo (ticket #30)

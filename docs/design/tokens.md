@@ -118,7 +118,7 @@ Radius grows with the size and importance of the surface, rather than one value 
 | `rounded-sm` | 4 px | Buttons, inputs, Job posting choices, diagram boxes. Just enough to soften. |
 | `rounded-md` | 8 px | The Experience sheet and the tailored-bullet sample: paper, slightly curled. |
 | `rounded-lg` | 16 px | Reserved for one large framed surface, if a later page needs it. |
-| `rounded-full` | 9999 px | The theme toggle only, so it's the one pill on the page. |
+| `rounded-full` | 9999 px | The theme toggle only, so it's the one round control on the page. |
 
 ## Shadow
 
@@ -145,4 +145,4 @@ There is one shadow, for paper lying on the desk (the Experience sheet and the t
 
 ## Breakpoints
 
-Breakpoints aren't design tokens: the design defines only the 375 px and 1280 px ends, and Tailwind's defaults serve in between (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem). The layout uses `sm` (the theme toggle shows its label) and `md` (32 px gutter, four-column footer).
+Breakpoints aren't design tokens: the design defines only the 375 px and 1280 px ends, and Tailwind's defaults serve in between (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem). The layout uses `sm` (the header's gaps widen) and `md` (32 px gutter, four-column footer).

@@ -52,7 +52,9 @@ export default function SiteHeader() {
           <TextLink to="/login" variant="standalone" className="text-small">
             Log in
           </TextLink>
-          <ButtonLink to="/signup">Sign up</ButtonLink>
+          <ButtonLink to="/signup" compact>
+            Sign up
+          </ButtonLink>
         </div>
       </Container>
     </header>

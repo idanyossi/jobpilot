@@ -22,7 +22,7 @@ test.each([
   // The style guide also shows a header and footer as samples; the layout's
   // own are the first and last on the page.
   const header = within(screen.getAllByRole('banner')[0])
-  expect(header.getByRole('combobox', { name: 'Theme' })).toBeVisible()
+  expect(header.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible()
   expect(header.getByRole('link', { name: 'JobPilot' })).toHaveAttribute('href', '/')
 
   const footer = within(screen.getAllByRole('contentinfo').at(-1)!)

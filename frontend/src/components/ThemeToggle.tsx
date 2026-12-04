@@ -1,34 +1,25 @@
-import { useId } from 'react'
-import { chooseTheme, useThemeChoice, type ThemeChoice } from '../theme/theme'
-import { ContrastIcon } from './icons'
+import { flipTheme, useShownTheme } from '../theme/theme'
+import { MoonIcon, SunIcon } from './icons'
 
 /**
- * Light / Dark / System, as a native <select> in a pill: the browser provides
- * the keyboard behaviour and announces the label and the current choice.
- * Below `sm` only the icon shows; the select lies over it, fully transparent,
- * so a tap still opens the native picker.
+ * One button that flips light and dark. It shows where it goes (a moon on a
+ * light page, a sun on a dark one) and its name says the same. 32 px to look
+ * at; the `after` box makes the tap target 44 px and more.
  */
 export default function ThemeToggle() {
-  const id = useId()
-  const choice = useThemeChoice()
+  const next = useShownTheme() === 'dark' ? 'light' : 'dark'
+  const name = `Switch to ${next} theme`
+  const Icon = next === 'dark' ? MoonIcon : SunIcon
 
   return (
-    <div className="relative inline-flex min-h-12 min-w-12 rounded-full border border-rule bg-sheet text-ink outline-pen outline-offset-2 max-sm:has-focus-visible:outline-2">
-      <label htmlFor={id} className="sr-only">
-        Theme
-      </label>
-      <select
-        id={id}
-        value={choice}
-        onChange={(event) => chooseTheme(event.target.value as ThemeChoice)}
-        className="cursor-pointer appearance-none rounded-full bg-sheet text-small font-bold text-ink max-sm:absolute max-sm:inset-0 max-sm:opacity-0 sm:ps-12 sm:pe-4"
-      >
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-        <option value="system">System</option>
-      </select>
-      {/* Decorative: the select carries the name. */}
-      <ContrastIcon className="pointer-events-none absolute inset-y-0 start-3 my-auto size-6" />
-    </div>
+    <button
+      type="button"
+      aria-label={name}
+      title={name}
+      onClick={flipTheme}
+      className="relative inline-grid size-8 cursor-pointer place-items-center rounded-full border border-rule text-ink transition-colors after:absolute after:-inset-2 after:content-[''] hover:border-pen hover:text-pen"
+    >
+      <Icon />
+    </button>
   )
 }

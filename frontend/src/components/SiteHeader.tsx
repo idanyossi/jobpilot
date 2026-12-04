@@ -22,7 +22,8 @@ export default function SiteHeader() {
   const current = useCurrentSection(SECTION_IDS)
 
   return (
-    <header>
+    // English and left to right on every page, the Hebrew one included.
+    <header lang="en" dir="ltr">
       <Container className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
         {/* The one link without an underline: it's a logo. */}
         <Link

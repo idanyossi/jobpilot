@@ -10,6 +10,7 @@ const ROUTES = [
   '/privacy',
   '/terms',
   '/accessibility',
+  '/he/accessibility',
   '/style-guide',
   '/no-such-page',
 ]

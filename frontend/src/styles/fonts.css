@@ -52,3 +52,30 @@
   font-display: swap;
   src: url('../assets/fonts/alegreya-sans/alegreya-sans-latin-700-normal.woff2') format('woff2');
 }
+
+/*
+ * Hebrew, for the Hebrew accessibility statement and the footer link to it.
+ * Neither Alegreya face has Hebrew glyphs, so both font stacks fall back to
+ * Noto Sans Hebrew for them (theme.css). The unicode-range means a page
+ * downloads it only when Hebrew text is on it. Hebrew subset from
+ * Fontsource's @fontsource/noto-sans-hebrew 5.3.0.
+ */
+@font-face {
+  font-family: 'Noto Sans Hebrew';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/noto-sans-hebrew/noto-sans-hebrew-hebrew-400-normal.woff2')
+    format('woff2');
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: 'Noto Sans Hebrew';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/noto-sans-hebrew/noto-sans-hebrew-hebrew-700-normal.woff2')
+    format('woff2');
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}

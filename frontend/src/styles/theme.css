@@ -36,8 +36,8 @@
 
   /* ------------------------------------------------------------------ type */
   --font-*: initial;
-  --font-serif: 'Alegreya', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Alegreya Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Alegreya', 'Noto Sans Hebrew', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Alegreya Sans', 'Noto Sans Hebrew', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   --font-weight-*: initial;
   --font-weight-normal: 400;

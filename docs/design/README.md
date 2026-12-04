@@ -16,6 +16,7 @@ Once tokens and components exist in code, the code is the source of truth and th
 - [The bold element](#the-bold-element-the-highlighter-and-the-pen)
 - [Landing page](#landing-page): layout, wireframes and copy for each section
 - [Signup and login](#signup-and-login): layout and copy
+- [Legal pages](#legal-pages): privacy, terms and the bilingual accessibility statement
 - [Demo data](#demo-data)
 
 ## Direction: the reviewer's desk
@@ -137,7 +138,7 @@ Two faces from one family, **Alegreya** (serif) and **Alegreya Sans**, both by H
 - **Weights to ship:**
   - Alegreya 400, 400 italic, 600 and 700. The variable font may replace these if it's smaller.
   - Alegreya Sans 400 and 700.
-- **Hebrew:** neither face has Hebrew glyphs. The Hebrew accessibility statement uses **Noto Sans Hebrew** (SIL OFL), self-hosted and loaded only on that page. Its ticket may revisit this choice.
+- **Hebrew:** neither face has Hebrew glyphs, so both font stacks fall back to **Noto Sans Hebrew** (SIL OFL, 400 and 700, Hebrew subset, self-hosted). Its `unicode-range` means only a page with Hebrew text downloads it (about 7 KB a weight). Hebrew is never set in italic.
 
 **Figures:** Alegreya uses old-style (descending) figures by default, which suit running text. The Match score, "N out of 100" and any data use `font-variant-numeric: lining-nums tabular-nums`.
 
@@ -451,10 +452,10 @@ Mobile                              Desktop
 | Summary line                  |   | Summary line (36ch)            How it works    Privacy       |
 |                               |   |                                Try the demo    Terms         |
 | JobPilot        Legal         |   | Built by                       Sign up         Accessibility |
-| How it works    Privacy       |   | Idan Yossifov  (pen stroke)    Log in          הצהרת נגישות  |
+| How it works    Privacy       |   | Idan Yossifov  (pen stroke)    Log in                        |
 | Try the demo    Terms         |   | GitHub  LinkedIn                                             |
 | Sign up         Accessibility |   | ------------------------------------------------------------ |
-| Log in          הצהרת נגישות  |   | No cookies, no analytics. Open source…        Back to top    |
+| Log in                        |   | No cookies, no analytics. Open source…        Back to top    |
 |                               |   +--------------------------------------------------------------+
 | Built by                      |
 | Idan Yossifov (pen stroke)    |
@@ -468,7 +469,8 @@ Mobile                              Desktop
 - Every footer link is on its own row with a tap target of at least 44 px tall.
 - Group labels are plain bold text, not all-caps.
 - The signature is Alegreya italic at 24 px with a static Pen stroke under it (decorative, `aria-hidden`).
-- The Hebrew link carries `lang="he" dir="rtl"` and points to the Hebrew accessibility statement. Its route is decided by that ticket.
+- There is no Hebrew link in the footer (the author's call in #31): the English accessibility statement links to the Hebrew one.
+- The footer, header and skip link are English, so they carry `lang="en" dir="ltr"` and stay left to right on the Hebrew page.
 - The footer is wrapped in a `<footer>` landmark, and each link group is a `<nav>` with an accessible name matching its label.
 
 | Element | Copy |
@@ -476,7 +478,7 @@ Mobile                              Desktop
 | Wordmark | JobPilot |
 | Summary | Decide where to apply, tailor your resume from your real experience, and track every application. |
 | Group "JobPilot" | How it works · Try the demo · Sign up · Log in |
-| Group "Legal" | Privacy · Terms · Accessibility · הצהרת נגישות |
+| Group "Legal" | Privacy · Terms · Accessibility |
 | Credit | Built by / Idan Yossifov, with links "GitHub" and "LinkedIn" |
 | Bottom line (`caption`, Graphite) | No cookies, no analytics. Open source under the MIT licence. |
 | Bottom link | Back to top |
@@ -529,6 +531,31 @@ Approved by the author on 2026-12-04 (ticket #28). The two pages are one form wi
 - **Focus and announcement:** a failed submit moves focus to the first invalid field and announces every error.
 - **Autocomplete:** signup uses `email` and `new-password`; login uses `username` and `current-password`, so password managers save and fill them.
 - **Until accounts open, nothing is sent or stored.** The intro and status say so; the auth feature must change both.
+
+## Legal pages
+
+Approved by the author on 2026-12-04 (ticket #31). `/privacy`, `/terms`, `/accessibility` and the Hebrew statement at `/he/accessibility` share one layout (`pages/legal/LegalPage.tsx`), start-aligned on Paper with the text at the prose measure (68ch).
+
+```
++------------------------------------------+
+| Privacy policy                      (h1) |
+| ~~~~~~~~~~~~~~                           |  <- pen stroke
+| (Draft) A lawyer reviews this page …     |  <- "Draft" ringed in pen
+| Last updated: 4 December 2026            |  <- small, Graphite
+| הצהרת הנגישות בעברית                     |  <- statements only: small inline link
+|                                          |
+| Intro paragraph                          |
+| Section heading (h2)                     |
+| Paragraphs and bulleted lists            |
++------------------------------------------+
+```
+
+- **Draft notice:** the word "Draft" (Hebrew "טיוטה") in Alegreya italic, Pen, inside a hand-drawn `PenOval`, like a reviewer marking a page, then "A lawyer reviews this page before JobPilot launches. Until then, it isn’t final." It stays until the lawyer's review.
+- **Language link:** each statement links to the other as a small (`small`) inline link under the date, with `lang`, `hreflang` and `dir`. It isn't a focal point (author's call).
+- **Hebrew route:** `/he/accessibility`. A language prefix leaves room for more Hebrew pages without renaming this one.
+- **The Hebrew page** sets `lang="he" dir="rtl"` on `<html>`; its content mirrors through logical properties. The English header, footer and skip link stay left to right.
+- **Facts** (operator, contact, coordinator, date) live once in `pages/legal/legal.ts`. Operator and coordinator: Idan Yossifov; contact by email and phone; terms under Israeli law with the Tel Aviv-Yafo courts. The privacy policy's hosting line is a bracketed placeholder until the site is hosted.
+- **Keep the copy true.** The privacy policy describes the site as it is (nothing collected, the `theme` key in local storage). Update it, and the date, before anything starts collecting data. The two statements say the same; change them together.
 
 ## Demo data
 

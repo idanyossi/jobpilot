@@ -11,7 +11,8 @@ import TextLink from './TextLink'
  */
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-rule bg-desk text-small">
+    // English and left to right on every page, the Hebrew one included.
+    <footer lang="en" dir="ltr" className="border-t border-rule bg-desk text-small">
       <Container className="py-12">
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:grid-rows-[auto_1fr]">
           <div className="col-span-2">

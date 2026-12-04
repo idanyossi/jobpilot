@@ -71,6 +71,39 @@ function subscribe(listener: () => void) {
   }
 }
 
-export function useThemeChoice() {
-  return useSyncExternalStore(subscribe, () => current)
+export type Theme = 'light' | 'dark'
+
+// Not in jsdom, hence the `?.`: there the system theme counts as light.
+const systemDark = () => window.matchMedia?.('(prefers-color-scheme: dark)')
+
+function systemTheme(): Theme {
+  return systemDark()?.matches ? 'dark' : 'light'
+}
+
+function shownTheme(): Theme {
+  return current === 'system' ? systemTheme() : current
+}
+
+function subscribeShown(listener: () => void) {
+  const unsubscribe = subscribe(listener)
+  const query = systemDark()
+  query?.addEventListener('change', listener)
+  return () => {
+    unsubscribe()
+    query?.removeEventListener('change', listener)
+  }
+}
+
+/** The theme on screen now, whether chosen or the system's. */
+export function useShownTheme() {
+  return useSyncExternalStore(subscribeShown, shownTheme)
+}
+
+/**
+ * Switches between light and dark. Landing on the system's own theme drops the
+ * override, so the page follows the system again.
+ */
+export function flipTheme() {
+  const next: Theme = shownTheme() === 'dark' ? 'light' : 'dark'
+  chooseTheme(next === systemTheme() ? 'system' : next)
 }

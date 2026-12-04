@@ -22,13 +22,13 @@ To see every token rendered in both themes, run the frontend dev server and open
 | `sheet` | `#FFFFFF` | `#1B2130` | Surfaces that sit on the paper: the Experience sheet, form fields, Job posting choices. One step brighter than Paper in light, one step lighter in dark, so they lift without a heavy border. |
 | `ink` | `#1A2130` | `#E7EAF0` | Body text, headings and the Match score number. Blue-black rather than neutral grey, to match the pen. |
 | `graphite` | `#4A5366` | `#A7AFBF` | Secondary text: captions, notes, "Match score N out of 100". Never on Highlighter (3.75:1 in dark). |
-| `pen` | `#2440B3` | `#9DB0FF` | Everything a reader can act on (links, the primary button, the focus ring) and the pen marks (score ring, step rings, margin note, signature stroke, the start-edge rule on cited lines). |
+| `pen` | `#2440B3` | `#9DB0FF` | The pen: its marks (monogram and score rings, step rings, margin note, signature and link strokes, the start-edge rule on cited lines), the primary button, the focus ring and hover, and the underline of an inline link. Link text itself is Ink. |
 | `highlighter` | `#FFE14D` | `#4F4300` | The background of a cited Experience line, and nothing else ("highlight means evidence"). Deep olive in dark so Ink on it stays at 8.16:1. |
-| `rule` | `#7A8396` | `#6B7489` | Derived. Borders of inputs and choices, dividers. Never text. Tuned to clear 3:1 against Paper, Sheet and Desk. |
+| `rule` | `#7A8396` | `#6B7489` | Derived. Borders of inputs and choices, dividers, the resting underline of nav and footer links. Never text. Tuned to clear 3:1 against Paper, Sheet and Desk. |
 | `desk` | `#E6EAF1` | `#0C1018` | Derived. The band behind the demo and the footer: the desk the paper lies on. Never text. |
 | `sheet-edge` | transparent | `#6B7489` (Rule) | The edge of a paper surface. In light the `sheet` shadow separates the paper from the desk, so the edge is invisible; in dark the shadow is off and this becomes a Rule border. Use `border border-sheet-edge shadow-sheet` together. It adds no new colour. |
 
-The colour rules (never Graphite on Highlighter, the highlight is never the only signal, links are always underlined, no traffic-light colours for scores) are in [README.md](README.md#colour-rules).
+The colour rules (never Graphite on Highlighter, the highlight is never the only signal, every link is underlined at rest, no traffic-light colours for scores) are in [README.md](README.md#colour-rules).
 
 **Contrast is tested.** `CONTRAST_PAIRS` in `src/styles/tokens.ts` lists every pair the design uses, with the WCAG 2.2 AA minimum it needs (4.5:1 for text, 3:1 for borders and other UI parts). A unit test computes each ratio from `theme.css` in both themes and fails if one falls short, and the style guide shows the same table. If you add a colour or a new pair, add it there.
 
@@ -118,7 +118,7 @@ Radius grows with the size and importance of the surface, rather than one value 
 | `rounded-sm` | 4 px | Buttons, inputs, Job posting choices, diagram boxes. Just enough to soften. |
 | `rounded-md` | 8 px | The Experience sheet and the tailored-bullet sample: paper, slightly curled. |
 | `rounded-lg` | 16 px | Reserved for one large framed surface, if a later page needs it. |
-| `rounded-full` | 9999 px | The theme toggle only, so it's the one pill on the page. |
+| `rounded-full` | 9999 px | The theme toggle only, so it's the one round control on the page. |
 
 ## Shadow
 
@@ -135,7 +135,7 @@ There is one shadow, for paper lying on the desk (the Experience sheet and the t
 | `duration-quick` | 120 ms | Hover, press and focus colour changes. Fast enough to feel immediate. It's also the default for any `transition`. |
 | `duration-base` | 200 ms | Swapping the Match score word and reasons, the theme switch. Long enough to see what changed. |
 | `duration-mark` | 480 ms | The highlighter sweeping across one cited line, the pen ring drawing itself. Slow enough to read as a hand drawing. |
-| `delay-stagger` | 80 ms | The delay between consecutive cited lines, so they mark one after another like a reader working down the page. Multiply it for later lines: `calc(var(--duration-stagger) * n)`. |
+| `delay-stagger` | 80 ms | The delay between consecutive cited lines, so they mark one after another like a reader working down the page. Multiply it for later lines: `calc(var(--duration-stagger) * n)`. It also times a link's underline fading before its pen stroke draws. |
 | `ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Things arriving (the sweep, the ring): fast start, gentle stop, like a pen stroke. |
 | `ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Things swapping. The default for any `transition`. |
 
@@ -145,4 +145,4 @@ There is one shadow, for paper lying on the desk (the Experience sheet and the t
 
 ## Breakpoints
 
-Breakpoints aren't design tokens: the design defines only the 375 px and 1280 px ends, and Tailwind's defaults serve in between (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem). The layout uses `sm` (the theme toggle shows its label) and `md` (32 px gutter, four-column footer).
+Breakpoints aren't design tokens: the design defines only the 375 px and 1280 px ends, and Tailwind's defaults serve in between (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem). The layout uses `sm` (the header's gaps widen) and `md` (32 px gutter, four-column footer).

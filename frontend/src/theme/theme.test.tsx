@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { act, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { renderApp } from '../test/render-app'
 
 const root = document.documentElement
@@ -7,31 +7,54 @@ const root = document.documentElement
 // jsdom keeps <html> between tests; a real page load starts without the choice.
 afterEach(() => root.removeAttribute('data-theme'))
 
-const toggle = () => screen.getByRole('combobox', { name: 'Theme' })
+// jsdom has no matchMedia. This one lets a test set the system theme.
+let systemDark = false
+const listeners = new Set<() => void>()
+beforeEach(() => {
+  systemDark = false
+  listeners.clear()
+  vi.stubGlobal('matchMedia', () => ({
+    get matches() {
+      return systemDark
+    },
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+  }))
+})
+
+const toDark = () => screen.getByRole('button', { name: 'Switch to dark theme' })
+const toLight = () => screen.getByRole('button', { name: 'Switch to light theme' })
 
 test('a first-time visitor follows the system theme', () => {
   renderApp('/')
 
-  expect(toggle()).toHaveDisplayValue('System')
-  expect(
-    within(toggle())
-      .getAllByRole('option')
-      .map((o) => o.textContent),
-  ).toEqual(['Light', 'Dark', 'System'])
+  expect(toDark()).toBeVisible()
   // No override, so the stylesheet's prefers-color-scheme default applies.
   expect(root).not.toHaveAttribute('data-theme')
   expect(localStorage).toHaveLength(0)
 })
 
+test('the button offers the other theme when the system changes', () => {
+  renderApp('/')
+
+  act(() => {
+    systemDark = true
+    listeners.forEach((listener) => listener())
+  })
+
+  expect(toLight()).toBeVisible()
+  expect(root).not.toHaveAttribute('data-theme')
+})
+
 test.each([
-  ['Light', 'light'],
-  ['Dark', 'dark'],
-])('choosing %s applies it at once, without a cookie', async (label, value) => {
+  [false, 'dark'],
+  [true, 'light'],
+])('one click leaves the system theme (system dark: %s), without a cookie', async (dark, value) => {
+  systemDark = dark
   const { user } = renderApp('/')
 
-  await user.selectOptions(toggle(), label)
+  await user.click(dark ? toLight() : toDark())
 
-  expect(toggle()).toHaveDisplayValue(label)
   expect(root).toHaveAttribute('data-theme', value)
   expect(localStorage.getItem('theme')).toBe(value)
   expect(document.cookie).toBe('')
@@ -39,27 +62,24 @@ test.each([
 
 test('a manual choice is remembered on the next visit', async () => {
   const first = renderApp('/')
-  await first.user.selectOptions(toggle(), 'Dark')
+  await first.user.click(toDark())
   first.unmount()
   root.removeAttribute('data-theme')
 
   renderApp('/privacy')
 
-  expect(toggle()).toHaveDisplayValue('Dark')
+  expect(toLight()).toBeVisible()
   expect(root).toHaveAttribute('data-theme', 'dark')
 })
 
-test('choosing System again removes the override for good', async () => {
-  const first = renderApp('/')
-  await first.user.selectOptions(toggle(), 'Dark')
-  await first.user.selectOptions(toggle(), 'System')
+test('clicking back to the system theme removes the override', async () => {
+  const { user } = renderApp('/')
+
+  await user.click(toDark())
+  await user.click(toLight())
 
   expect(root).not.toHaveAttribute('data-theme')
   expect(localStorage).toHaveLength(0)
-
-  first.unmount()
-  renderApp('/')
-  expect(toggle()).toHaveDisplayValue('System')
 })
 
 test('the choice still applies when the browser blocks storage', async () => {
@@ -71,18 +91,18 @@ test('the choice still applies when the browser blocks storage', async () => {
   vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked)
   const { user } = renderApp('/')
 
-  await user.selectOptions(toggle(), 'Dark')
+  await user.click(toDark())
 
-  expect(toggle()).toHaveDisplayValue('Dark')
+  expect(toLight()).toBeVisible()
   expect(root).toHaveAttribute('data-theme', 'dark')
 })
 
-test('every theme toggle on a page shows the same choice', async () => {
+test('every theme toggle on a page stays in step', async () => {
   const { user } = renderApp('/style-guide')
-  const toggles = screen.getAllByRole('combobox', { name: 'Theme' })
+  const toggles = screen.getAllByRole('button', { name: 'Switch to dark theme' })
   expect(toggles.length).toBeGreaterThan(1)
 
-  await user.selectOptions(toggles[1], 'Light')
+  await user.click(toggles[1])
 
-  for (const each of toggles) expect(each).toHaveDisplayValue('Light')
+  for (const each of toggles) expect(each).toHaveAccessibleName('Switch to light theme')
 })

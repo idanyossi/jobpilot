@@ -55,20 +55,14 @@ async function tabThrough(page: Page) {
     const handle = await page.waitForFunction(() => {
       const element = document.activeElement
       if (!element || element === document.body) return { id: null, ring: false }
-      // The phone-width theme toggle draws the ring on its pill, because the
-      // select itself is transparent.
-      const ring = [element, element.parentElement!].some((node) => {
-        const style = getComputedStyle(node)
-        const box = node.getBoundingClientRect()
-        return (
-          Number(style.opacity) > 0 &&
-          style.outlineStyle !== 'none' &&
-          parseFloat(style.outlineWidth) >= 2 &&
-          // On screen, not parked outside it.
-          box.bottom > 0 &&
-          box.top < window.innerHeight
-        )
-      })
+      const style = getComputedStyle(element)
+      const box = element.getBoundingClientRect()
+      const ring =
+        style.outlineStyle !== 'none' &&
+        parseFloat(style.outlineWidth) >= 2 &&
+        // On screen, not parked outside it.
+        box.bottom > 0 &&
+        box.top < window.innerHeight
       return { id: element.getAttribute('data-tab-id'), ring }
     })
     const { id, ring } = await handle.jsonValue()

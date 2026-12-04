@@ -11,7 +11,7 @@ All components use tokens only and native elements. Tap targets are at least 48 
 | [Surface](#surface) | A sheet of paper lying on the page |
 | [Icons](#icons) | Small inline marks next to text or in a control |
 | [Pen marks](#pen-marks) | The ring round a number, the stroke under the signature |
-| [Theme toggle](#theme-toggle) | Light / Dark / System, in the header |
+| [Theme toggle](#theme-toggle) | Flipping light and dark, in the header |
 | [Container](#container) | The content width and gutters |
 | [Page layout](#page-layout) | Skip link, header, main and footer around every page |
 | [Match demo](#match-demo) | The landing page's interactive demo |
@@ -23,16 +23,21 @@ All components use tokens only and native elements. Tap targets are at least 48 
 - **`Button`** is a `<button>`, for an action on this page (submit a form, play a sample). Its `type` is `button` unless you pass `submit`.
 - **`ButtonLink`** is a real link that looks the same, for going to another page ("Sign up"). Pick by what happens, not by how it looks.
 
-**When to use it:** for the one thing you most want the reader to do. Anything secondary is a text link. There is no secondary or outline button: add one here, with its reason, if a screen needs it. A disabled style arrives with the first form that needs one.
+**When to use it:** for the one thing you most want the reader to do. Anything secondary is a text link. **`compact`** (on `ButtonLink`) is for the header, beside text links: 32 px tall, with a 48 px tap target.
+
+There is no secondary or outline button: add one here, with its reason, if a screen needs it. A disabled style arrives with the first form that needs one.
 
 ## TextLink
 
-[`TextLink.tsx`](../../frontend/src/components/TextLink.tsx). Pen, always underlined, thicker underline on hover. Pass `to` for a page of this app, or `href` for another site or an anchor.
+[`TextLink.tsx`](../../frontend/src/components/TextLink.tsx). Ink text, underlined at rest ([the link rules](README.md#links)). Pass `to` for a page of this app, or `href` for another site or an anchor.
 
 | Variant | When |
 |---|---|
-| `inline` (default) | In running text. A plain `<a>` already looks like this. |
-| `standalone` | A link on its own row (header, footer): 48 px tall, with room for an icon. |
+| `inline` (default) | In running text: a permanent 2px Pen underline. A plain `<a>` already looks like this. |
+| `standalone` | A link on its own row (header, footer): 48 px tall, with room for an icon. A Rule underline that gives way to a pen stroke on hover and focus. |
+
+- **Current section:** pass `aria-current="location"` to a standalone link to keep its stroke drawn. The header does this.
+- **How it moves:** CSS only (`.pen-link` in `index.css`). The draw is a `clip-path` opening on the stroke; on a right-to-left page the stroke is mirrored, so it opens from the right.
 
 The one link without an underline is the header's "JobPilot" wordmark, which is a logo.
 
@@ -48,7 +53,7 @@ The one link without an underline is the header's "JobPilot" wordmark, which is 
 
 | Icon | Use |
 |---|---|
-| `ContrastIcon` | The theme toggle |
+| `MoonIcon`, `SunIcon` | The theme toggle |
 | `ArrowUpIcon` | "Back to top" |
 
 Icons are decorative and hidden from assistive tech, so the text or control beside them must carry the name. The default size is `size-6`; a `className` replaces it, so include a size. Draw a new icon here when a screen first needs it.
@@ -57,8 +62,8 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 
 [`PenMarks.tsx`](../../frontend/src/components/PenMarks.tsx). Static, decorative marks drawn in Pen.
 
-- **`PenRing`**: a hand-drawn ring laid over a number's box (the 404 page, the "How it works" step numbers and the demo's Match score). With `draw`, it draws itself once when it mounts (`mark`, ease-out); give it a new `key` to draw it again.
-- **`PenStroke`**: the stroke under the "Built by" signature. It stretches to the width of its box.
+- **`PenRing`**: a hand-drawn ring laid over a number or letter's box (the header's "J" monogram, the 404 page, the "How it works" step numbers and the demo's Match score). With `draw`, it draws itself once when it mounts (`mark`, ease-out); give it a new `key` to draw it again.
+- **`PenStroke`**: the stroke under the "Built by" signature and under a hovered, focused or current standalone link. It stretches to the width of its box and stays 2 px thick.
 - **`PenArrow`**: a short arrow for a margin note, pointing toward the inline end (mirrored on an RTL page). Used after the demo's "every line is real, nothing invented".
 
 ## Container
@@ -70,7 +75,7 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 [`Layout.tsx`](../../frontend/src/components/Layout.tsx) wraps every route (see `routes.tsx`), so a page renders only what goes in `<main>`, inside a [`Page`](../../frontend/src/components/Page.tsx) that sets the title, language and direction.
 
 - **Skip link:** "Skip to content" is first in tab order, parked above the page until focused. It moves focus to `<main>`.
-- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the wordmark (to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit.
+- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the pen-ringed "J" and serif wordmark (to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit. The section in view is marked with `aria-current="location"` by [`useCurrentSection`](../../frontend/src/useCurrentSection.ts) (`IntersectionObserver`, no scroll listener).
 - **Main:** takes the spare height, so the footer sits at the bottom of a short page.
 - **Footer** ([`SiteFooter.tsx`](../../frontend/src/components/SiteFooter.tsx)): on Desk with a Rule top border. Wordmark and summary, the "JobPilot" and "Legal" link groups (each a named `<nav>`), the "Built by" signature with GitHub and LinkedIn, and "Back to top".
 - **After following a link** inside the app, the page scrolls to the top and focus moves to `<main>`, as a full page load would. Back and Forward are left to the browser.
@@ -78,26 +83,21 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 
 ## Theme toggle
 
-[`ThemeToggle.tsx`](../../frontend/src/components/ThemeToggle.tsx) lets a visitor choose **Light**, **Dark** or **System**.
+[`ThemeToggle.tsx`](../../frontend/src/components/ThemeToggle.tsx) is one button that flips between light and dark.
 
 **When to use it:** once per page, in the header. It sets the theme of the whole page, so it takes no props. It lives in [the layout's header](#page-layout). (The style guide shows more copies; all stay in step.)
 
-**What it's made of:** a native `<select>` with a visually hidden "Theme" label and a half-filled circle icon, in a pill (`rounded-full`, the only pill on the page) with a Rule border on Sheet. It's 48 px tall and at least 48 px wide.
+**What it looks like:** a 32 px circle with a Rule border, holding a moon on a light page and a sun on a dark one: the icon shows where a click goes. Hover turns the border and icon Pen. The tap target is at least 44 px.
 
-| Width | What shows |
-|---|---|
-| 640 px and up (`sm`) | The icon and the current choice ("System") |
-| Below 640 px | The icon only. The select lies over it, fully transparent, so a tap opens the native picker |
+**Accessibility:** a native `<button>` named "Switch to dark theme" or "Switch to light theme", with the same words as its tooltip. It shows the standard focus ring.
 
-**Accessibility:** the browser provides the keyboard behaviour (Tab to reach it; arrow keys or the first letter of an option to choose) and announces the name "Theme" with the current choice. The focus ring is the standard 2 px Pen outline, drawn on the pill when the select is transparent.
-
-**Why a `<select>`:** it shows the current choice, offers three options in the space of one control (a 375 px header has no room for three segments), and needs no scripting for keyboard or screen-reader support.
+**Why one button:** the earlier `<select>` (#26) was either a large pill or a vague icon, and its open list was the browser's own, which can't be styled to match. The author chose the one-click flip over a custom menu and a three-icon group (#39).
 
 ### How the theme works
 
 The logic is in [`theme/theme.ts`](../../frontend/src/theme/theme.ts).
 
-- **System** is the default and means "no override": nothing is stored, and CSS follows `prefers-color-scheme`.
+- **System** is the default and means "no override": nothing is stored, and CSS follows `prefers-color-scheme`. There's no System button: a click that lands on the system's own theme removes the override.
 - **Light** or **Dark** sets `data-theme` on `<html>` (a rule in `index.css` turns that into `color-scheme`) and is stored in `localStorage` under `theme`. No cookie.
 - **Before first paint**, a small inline script in `frontend/index.html` applies the stored choice, so the wrong theme never flashes. It repeats the storage key and values from `theme.ts`: change them together. If a Content Security Policy is added later, it must allow this script (by its hash).
 - **Blocked storage** (some private modes): the choice still applies, and lasts until the page is closed.

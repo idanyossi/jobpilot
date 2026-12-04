@@ -59,9 +59,9 @@ Six named colours, each with a light and a dark value, plus two derived tokens (
 | **Sheet** | `#FFFFFF` | `#1B2130` | The Experience sheet, form fields, Job posting choices |
 | **Ink** | `#1A2130` | `#E7EAF0` | Body text, headings, the Match score number |
 | **Graphite** | `#4A5366` | `#A7AFBF` | Secondary text, captions, notes |
-| **Pen** | `#2440B3` | `#9DB0FF` | Links, primary button, focus ring, pen marks (score ring, step rings, margin note, signature stroke), the start-edge rule on cited lines |
+| **Pen** | `#2440B3` | `#9DB0FF` | Pen marks (monogram ring, score ring, step rings, margin note, signature stroke, link strokes), the primary button, the focus ring, hover, inline-link underlines, the start-edge rule on cited lines |
 | **Highlighter** | `#FFE14D` | `#4F4300` | Background of a cited Experience line, only |
-| *Rule* (derived) | `#7A8396` | `#6B7489` | Borders of inputs and choices, dividers |
+| *Rule* (derived) | `#7A8396` | `#6B7489` | Borders of inputs and choices, dividers, the resting underline of nav and footer links |
 | *Desk* (derived) | `#E6EAF1` | `#0C1018` | The band behind the demo, and the footer |
 
 **Why these colours:**
@@ -81,7 +81,7 @@ Six named colours, each with a light and a dark value, plus two derived tokens (
 | Graphite on Paper | 7.20 | 8.06 |
 | Graphite on Sheet | 7.72 | 7.29 |
 | Graphite on Desk | 6.40 | 8.64 |
-| Pen on Paper (links) | 7.97 | 8.53 |
+| Pen on Paper | 7.97 | 8.53 |
 | Pen on Sheet | 8.54 | 7.72 |
 | Pen on Desk | 7.08 | 9.15 |
 | Pen on Highlighter (cited-line rule, focus ring over a cited line) | 6.56 | 4.72 |
@@ -98,10 +98,26 @@ Six named colours, each with a light and a dark value, plus two derived tokens (
 
 - **Never Graphite on Highlighter.** In dark mode that pair is 3.75:1, so cited lines are always set in Ink.
 - **The highlight is never the only signal.** The Highlighter fill is only about 1.3:1 against Sheet, so every cited line also carries a 3px Pen rule on its start edge and the number of the Match reason it backs (WCAG 1.4.1 and 1.4.11).
-- **Links are always underlined.** Pen against Ink is only about 1.9:1, so colour alone can't tell a link from text.
+- **Every link is underlined at rest**, in Ink text, so it never takes hover or colour to find one. See [Links](#links).
 - **No red, amber or green for scores.** The Match score is shown as a number and a word (strong, partial, weak), never as a traffic-light colour.
 - **Focus ring:** a 2px Pen outline with a 2px offset, on every interactive element.
 - **Error text** (forms, a later ticket) needs a seventh colour. Its ticket adds it with ratios and records it in the changelog.
+
+## Links
+
+Approved by the author from mockups on 2026-12-04 (ticket #39). Every link is visibly a link at rest. Link text is Ink: Pen is for marks, the primary button, focus and hover, not the resting colour of links.
+
+| Kind | At rest | On hover, keyboard focus, or as the current section |
+|---|---|---|
+| **Standalone** (nav, footer, a link on its own row) | A thin 1px underline in Rule, offset below the text | The underline fades out, then the pen stroke (the `PenStroke` shape, in Pen) draws under the text from the start edge |
+| **Inline** (in running text) | A permanent 2px Pen underline, offset below the text. Never without it | No change |
+| **Buttons** | Not links to look at: filled Pen, unchanged | Ink fill |
+
+- **The two lines never overlap.** Entering: the underline fades (`stagger`, 80 ms), then the stroke draws (1.5 × `base`, 300 ms, ease-out). Leaving: the stroke un-draws, then the underline returns.
+- **Reduced motion** swaps them instantly, with no drawing.
+- **Keyboard focus also shows the Pen focus ring.** The stroke is never the only focus signal.
+- **Direction:** the stroke draws from the start edge, and mirrors on a right-to-left page.
+- **The wordmark** is the one link without an underline: it's a logo.
 
 ## Type
 
@@ -156,7 +172,7 @@ Body text is capped at 68 characters per line, and the hero lead at 60.
 | `sm` | 4 px | Buttons, inputs, Job posting choices, diagram boxes |
 | `md` | 8 px | The Experience sheet, the tailored-bullet sample |
 | `lg` | 16 px | Reserved for the one large framed surface if a later page needs it |
-| `full` | 9999 px | The theme toggle only |
+| `full` | 9999 px | The theme toggle's circle only |
 
 **Shadow:** there is one shadow token, `sheet`, used only on paper-like surfaces lying on the desk (the Experience sheet and the tailored-bullet sample).
 - Light: `0 1px 2px rgb(26 33 48 / 0.10), 0 12px 28px -12px rgb(26 33 48 / 0.25)`
@@ -169,7 +185,7 @@ Body text is capped at 68 characters per line, and the hero lead at 60.
 | `quick` | 120 ms | Hover, press, focus colour changes |
 | `base` | 200 ms | Swapping the Match score word and reasons, theme switch |
 | `mark` | 480 ms | The highlighter sweeping across one cited line; the pen ring drawing itself |
-| `stagger` | 80 ms | Delay between consecutive cited lines |
+| `stagger` | 80 ms | Delay between consecutive cited lines; a link's underline fading before its stroke draws |
 | `ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Things arriving (sweep, ring) |
 | `ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Things swapping |
 
@@ -202,20 +218,24 @@ The order follows spec #1: header, hero, demo, how it works, trust, how it's bui
 
 ```
 Mobile
-+-----------------------------------+
-| JobPilot     (◐)  Log in  [Sign up] |
-+-----------------------------------+
++------------------------------------+
+| (J) JobPilot   (☾)  Log in [Sign up] |
++------------------------------------+
 
 Desktop
-+----------------------------------------------------------------------------------+
-| JobPilot          How it works   How it's built   (◐ System)   Log in   [Sign up] |
-+----------------------------------------------------------------------------------+
++--------------------------------------------------------------------------------------+
+| (J) JobPilot        How it works   How it's built   (☾)    Log in    [Sign up]       |
+|                     ~~~~~~~~~~~~                                                     |
++--------------------------------------------------------------------------------------+
+ (J) = "J" in a pen ring       ~~~ = pen stroke under the section in view
 ```
 
 - A "Skip to content" link is the first focusable element, visible on focus.
-- Wordmark: "JobPilot" in Alegreya Sans 700, with no logo icon. It links to `/`.
+- **Wordmark** (direction "B", ticket #39): a "J" monogram in a 32 px `PenRing`, then "JobPilot" in Alegreya 700 (`lead`), in Ink. The monogram is decorative (`aria-hidden`), so the link's name stays "JobPilot". It links to `/`.
 - Desktop shows the in-page links "How it works" and "How it's built". Mobile drops them, because the page is one scroll and it has no hamburger menu.
-- The theme toggle offers light, dark and system. On desktop it shows the current choice ("System"); on mobile it is icon-only with an accessible name. It's the only pill on the page.
+- **You are here:** the link of the landing section in view carries the pen stroke and `aria-current="location"`. "In view" means the section crosses a line 40% down the viewport, so no link is marked at the top of the page, in a section the header doesn't link to (the demo, trust), or below "How it's built". The marker follows scrolling through `IntersectionObserver`.
+- The theme toggle is one round button that flips light and dark, showing a moon on a light page and a sun on a dark one ([how it works](components.md#theme-toggle)).
+- **Header controls are small** so they sit beside the links: the toggle is a 32 px circle and "Sign up" is 32 px tall. Both keep a tap target of at least 44 px.
 - "Log in" is a text link to `/login`; "Sign up" is the primary button to `/signup`.
 
 ### Hero

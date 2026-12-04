@@ -5,14 +5,15 @@ import { expect, test, type Page } from '@playwright/test'
 const PAPER = { light: 'rgb(246, 247, 249)', dark: 'rgb(19, 24, 35)' }
 
 const body = (page: Page) => page.locator('body')
-const toggle = (page: Page) => page.getByRole('combobox', { name: 'Theme' })
+const toggle = (page: Page) => page.getByRole('button', { name: /^Switch to (light|dark) theme$/ })
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`follows a ${scheme} system theme by default`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme })
     await page.goto('/')
 
-    await expect(toggle(page)).toHaveValue('system')
+    const other = scheme === 'light' ? 'dark' : 'light'
+    await expect(toggle(page)).toHaveAccessibleName(`Switch to ${other} theme`)
     await expect(body(page)).toHaveCSS('background-color', PAPER[scheme])
   })
 }
@@ -21,14 +22,14 @@ test('a manual choice beats the system theme and survives a reload', async ({ pa
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
 
-  await toggle(page).selectOption('Dark')
+  await toggle(page).click()
   await expect(body(page)).toHaveCSS('background-color', PAPER.dark)
 
   await page.reload()
-  await expect(toggle(page)).toHaveValue('dark')
+  await expect(toggle(page)).toHaveAccessibleName('Switch to light theme')
   await expect(body(page)).toHaveCSS('background-color', PAPER.dark)
 
-  await toggle(page).selectOption('System')
+  await toggle(page).click()
   await expect(body(page)).toHaveCSS('background-color', PAPER.light)
 })
 
@@ -41,27 +42,35 @@ test('a stored choice is applied before the app runs', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
-test('the toggle works from the keyboard', async ({ page, browserName }) => {
-  // Keys on a closed <select> differ by browser and OS; the control is native.
-  test.skip(browserName !== 'chromium', 'select keyboard behaviour checked in Chromium only')
-
+test('the toggle works from the keyboard', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
-  // Skip link, wordmark, the two section links, then the toggle.
-  for (let press = 0; press < 5; press++) await page.keyboard.press('Tab')
-  await expect(toggle(page)).toBeFocused()
-  await page.keyboard.press('d')
 
+  await toggle(page).focus()
+  await page.keyboard.press('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+  await page.keyboard.press('Space')
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme')
 })
 
-test('below 640px the toggle is an icon that is still a usable tap target', async ({ page }) => {
+test('the small toggle still has a 44px tap target', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
 
-  await expect(toggle(page)).toHaveCSS('opacity', '0')
-  const box = await toggle(page).boundingBox()
-  expect(box!.width).toBeGreaterThanOrEqual(44)
-  expect(box!.height).toBeGreaterThanOrEqual(44)
+  // 21 px from its centre in each direction still lands on the button.
+  const hits = await toggle(page).evaluate((button) => {
+    const box = button.getBoundingClientRect()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    return [
+      [-21, 0],
+      [21, 0],
+      [0, -21],
+      [0, 21],
+    ].map(([dx, dy]) => button.contains(document.elementFromPoint(x + dx, y + dy)))
+  })
+  expect(hits).toEqual([true, true, true, true])
 })
 
 test('reduced motion zeroes the motion durations', async ({ page }) => {

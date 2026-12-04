@@ -1,0 +1,17 @@
+// What the browser checks visit. build-tests/routes.test.ts fails if a route in
+// src/routes.tsx is missing here, so a new page can't skip the checks.
+
+/** Every route a visitor can reach, plus an unknown path for the 404 page. */
+export const PUBLIC_ROUTES = [
+  '/',
+  '/signup',
+  '/login',
+  '/privacy',
+  '/terms',
+  '/accessibility',
+  '/he/accessibility',
+  '/no-such-page',
+]
+
+/** Routes that exist only on the dev server, never in the production build. */
+export const DEV_ROUTES = ['/style-guide']

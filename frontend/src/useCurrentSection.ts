@@ -24,7 +24,9 @@ export function useCurrentSection(ids: readonly string[]): string | null {
       const crossing = new Set<string>()
       // A 1 px band at the reading line. In pixels, so it is remade on resize.
       const above = Math.round(window.innerHeight * READING_LINE)
-      const below = window.innerHeight - above - 1
+      // Never negative: a hidden or background frame can report no height, and
+      // a margin like "--1px" throws, which would blank the page.
+      const below = Math.max(0, window.innerHeight - above - 1)
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {

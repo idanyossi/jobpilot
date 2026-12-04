@@ -62,3 +62,18 @@ test('the fonts ship with the app and the CSS loads nothing from another origin'
   expect(css).toContain('font-family:Alegreya')
   expect(css).not.toMatch(/url\(\s*['"]?(?:https?:)?\/\//)
 })
+
+test('the preloaded fonts are the very files the stylesheet loads', () => {
+  const text = (name: (file: string) => boolean) =>
+    files
+      .filter((file) => file.type === 'asset' && name(file.fileName))
+      .map((file) => String((file as Rollup.OutputAsset).source))
+      .join('')
+  const css = text((file) => file.endsWith('.css'))
+  const preloaded = [
+    ...text((file) => file === 'index.html').matchAll(/rel="preload"\s+href="([^"]+\.woff2)"/g),
+  ].map(([, href]) => href)
+
+  expect(preloaded).toHaveLength(3)
+  for (const href of preloaded) expect(css).toContain(href)
+})

@@ -20,7 +20,7 @@ All components use tokens only and native elements. Tap targets are at least 48 
 
 ## Button and ButtonLink
 
-[`Button.tsx`](../../frontend/src/components/Button.tsx). One style, the **primary** button: Paper on Pen, Ink on hover, `sm` radius, bold `small` text, 48 px tall.
+[`Button.tsx`](../../frontend/src/components/Button.tsx). One style, the **primary** button: Paper on Pen, Ink on hover, `sm` radius, bold `small` text, 48 px tall. In forced colours, where the fill is dropped, it gets a border.
 
 - **`Button`** is a `<button>`, for an action on this page (submit a form, play a sample). Its `type` is `button` unless you pass `submit`.
 - **`ButtonLink`** is a real link that looks the same, for going to another page ("Sign up"). Pick by what happens, not by how it looks.
@@ -36,7 +36,7 @@ There is no secondary or outline button: add one here, with its reason, if a scr
 | Variant | When |
 |---|---|
 | `inline` (default) | In running text: a permanent 2px Pen underline. A plain `<a>` already looks like this. |
-| `standalone` | A link on its own row (header, footer): 48 px tall, with room for an icon. A Rule underline that gives way to a pen stroke on hover and focus. |
+| `standalone` | A link on its own row (header, footer): 48 px tall and at least 44 px wide to tap, with room for an icon. A Rule underline that gives way to a pen stroke on hover and focus. |
 
 - **Current section:** pass `aria-current="location"` to a standalone link to keep its stroke drawn. The header does this.
 - **How it moves:** CSS only (`.pen-link` in `index.css`). The draw is a `clip-path` opening on the stroke; on a right-to-left page the stroke is mirrored, so it opens from the right.
@@ -99,8 +99,8 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 - **Skip link:** "Skip to content" is first in tab order, parked above the page until focused. It moves focus to `<main>`.
 - **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the pen-ringed "J" and serif wordmark (to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit. The section in view is marked with `aria-current="location"` by [`useCurrentSection`](../../frontend/src/useCurrentSection.ts) (`IntersectionObserver`, no scroll listener).
 - **Main:** takes the spare height, so the footer sits at the bottom of a short page.
-- **Footer** ([`SiteFooter.tsx`](../../frontend/src/components/SiteFooter.tsx)): on Desk with a Rule top border. Wordmark and summary, the "JobPilot" and "Legal" link groups (each a named `<nav>`), the "Built by" signature with GitHub and LinkedIn, and "Back to top".
-- **After following a link** inside the app, the page scrolls to the top and focus moves to `<main>`, as a full page load would. Back and Forward are left to the browser.
+- **Footer** ([`SiteFooter.tsx`](../../frontend/src/components/SiteFooter.tsx)): on Desk with a Rule top border. Wordmark and summary, the "JobPilot" and "Legal" link groups (each a named `<nav>`), the "Built by" signature with GitHub and LinkedIn, and "Back to top", which scrolls to the header and moves focus there.
+- **After following a link** inside the app, the page scrolls to the top and focus moves to `<main>`, as a full page load would, including a link to the page already shown. Back and Forward are left to the browser.
 - **Section links:** a link such as `/#how-it-works` scrolls to that section and focuses it instead, from any page; opening such an address does the same. The target needs an `id` and `tabIndex={-1}`.
 
 ## Theme toggle
@@ -144,5 +144,6 @@ The logic is in [`theme/theme.ts`](../../frontend/src/theme/theme.ts).
 - Until the demo first scrolls into view, `data-marks="waiting"` pauses them, so the first playthrough is seen. Without IntersectionObserver, or with reduced motion, nothing waits.
 - Hovering a Match reason fades the highlight off the lines it doesn't cite. The pen rings the hovered reason's number (`PenRing` with `draw`) and the other reasons fade to Graphite, so the reason shows its link to the sheet. The cursor over the reasons is the arrow, not the text I-beam. Reasons are numbered by hand for this, not by the list marker. This is hover only: reasons aren't controls, so they aren't Tab stops, and the reason numbers on each line carry the same link.
 - Reduced motion zeroes every duration, so the marks appear already drawn.
+- **Forced colours:** cited lines opt out of the browser's adjustment and use the system's `Mark` and `MarkText` (`index.css`).
 
 **Tests:** `Demo.test.tsx` through `renderApp('/')`; `e2e/landing.e2e.ts` for keys, axe on every posting in both themes, the non-colour marking and reduced motion.

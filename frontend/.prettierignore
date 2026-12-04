@@ -1,2 +1,5 @@
 # Prettier also skips everything in .gitignore.
 package-lock.json
+# Left behind by a Playwright run.
+test-results/
+playwright-report/

@@ -12,6 +12,29 @@
       }
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- The three faces every page shows first (header and h1), fetched early
+         so the text doesn't jump when they swap in. -->
+    <link
+      rel="preload"
+      href="/src/assets/fonts/alegreya/alegreya-latin-700-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/alegreya-sans/alegreya-sans-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/alegreya-sans/alegreya-sans-latin-700-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JobPilot</title>
   </head>

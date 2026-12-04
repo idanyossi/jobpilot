@@ -3,10 +3,11 @@ import { Link } from 'react-router'
 
 /*
  * The primary button, the one button style of the design: Paper on Pen, Ink on
- * hover. 48 px tall, so it's a comfortable tap target.
+ * hover. 48 px tall, so it's a comfortable tap target. Forced colours drop the
+ * fill, so there a border keeps it looking like a button.
  */
 const primary =
-  'inline-flex items-center justify-center rounded-sm bg-pen text-small font-bold text-paper no-underline transition-colors hover:bg-ink'
+  'inline-flex items-center justify-center rounded-sm bg-pen text-small font-bold text-paper no-underline transition-colors hover:bg-ink forced-colors:border'
 const regular = 'min-h-12 px-4'
 /* For the header, beside text links: 32 px to look at, still 48 px to tap. */
 const small =

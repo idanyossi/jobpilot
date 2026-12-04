@@ -2,20 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 // What jsdom can't judge on the landing page. Keyboard, overflow and axe
-// checks for `/` are in layout.e2e.ts.
-
-test('no request leaves the site’s origin', async ({ page }) => {
-  const origins = new Set<string>()
-  page.on('request', (request) => {
-    const url = new URL(request.url())
-    if (url.protocol.startsWith('http')) origins.add(url.origin)
-  })
-
-  await page.goto('/', { waitUntil: 'networkidle' })
-  await page.evaluate(() => document.fonts.ready)
-
-  expect([...origins]).toEqual([new URL(page.url()).origin])
-})
+// checks for `/` are in layout.e2e.ts, the request and cookie checks in
+// privacy.e2e.ts.
 
 test('the demo starts within the first desktop screen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })

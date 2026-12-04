@@ -202,7 +202,11 @@ function ExperienceSheet({ posting, hovered }: { posting: JobPosting; hovered: n
           const reasons = citations.get(line.id)
           if (!reasons) {
             return (
-              <li key={line.id} className="border-s-3 border-transparent px-3 py-1">
+              <li
+                key={line.id} // Forced colours would paint a transparent border, making this
+                // line look cited, so there it takes the page's colour.
+                className="border-s-3 border-transparent px-3 py-1 forced-colors:border-[color:Canvas]"
+              >
                 {line.text}
               </li>
             )

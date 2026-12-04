@@ -23,7 +23,11 @@ export default function Layout() {
       >
         Skip to content
       </a>
-      <SiteHeader />
+      {/* Where "Back to top" goes. It can take focus, so the keyboard moves up
+          with the page instead of staying on the footer link. */}
+      <div id="top" tabIndex={-1} className="focus-visible:-outline-offset-2">
+        <SiteHeader />
+      </div>
       <main id="main" ref={main} tabIndex={-1} className="flex-1 focus-visible:-outline-offset-2">
         <Outlet />
       </main>
@@ -36,9 +40,9 @@ export default function Layout() {
  * A full page load starts at the top with nothing focused; a client-side
  * navigation would keep the old scroll position and focus. So after following
  * a link, scroll to the top and focus `<main>`, which also tells a screen
- * reader that the page changed. A link to a section (`/#how-it-works`) goes to
- * that section instead, as does opening such a URL. Back and Forward are left
- * to the browser.
+ * reader that the page changed. A link to the page already shown does the same.
+ * A link to a section (`/#how-it-works`) goes to that section instead, as does
+ * opening such a URL. Back and Forward are left to the browser.
  */
 function useScrollAndFocusAfterNavigation(main: RefObject<HTMLElement | null>) {
   const { pathname, hash, key } = useLocation()
@@ -58,7 +62,7 @@ function useScrollAndFocusAfterNavigation(main: RefObject<HTMLElement | null>) {
       // Not in jsdom, hence the `?.`.
       section.scrollIntoView?.()
       section.focus({ preventScroll: true })
-    } else if (previous && previous.pathname !== pathname) {
+    } else if (previous) {
       document.documentElement.scrollTop = 0
       main.current?.focus({ preventScroll: true })
     }

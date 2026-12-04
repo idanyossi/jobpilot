@@ -9,7 +9,9 @@ const observers = new Set<FakeIntersectionObserver>()
 class FakeIntersectionObserver {
   targets = new Set<Element>()
   callback: IntersectionObserverCallback
-  constructor(callback: IntersectionObserverCallback) {
+  constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+    // As browsers do: a margin like "--1px" is refused.
+    if (options?.rootMargin?.includes('--')) throw new SyntaxError('Invalid rootMargin')
     this.callback = callback
     observers.add(this)
   }
@@ -79,4 +81,12 @@ test('leaving the landing page drops the marker, and coming back watches again',
   await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'JobPilot' }))
   scroll('How it’s built', true)
   expect(marked()).toEqual(['How it’s built'])
+})
+
+test('a window with no height, such as a background frame, still shows the page', () => {
+  vi.stubGlobal('innerHeight', 0)
+
+  renderApp('/')
+
+  expect(screen.getByRole('heading', { level: 1 })).toBeVisible()
 })

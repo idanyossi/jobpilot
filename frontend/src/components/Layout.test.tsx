@@ -56,3 +56,13 @@ test('following a link starts the new page at the top, with focus on main', asyn
   expect(screen.getByRole('main')).toHaveFocus()
   expect(document.documentElement.scrollTop).toBe(0)
 })
+
+test('a link to the page already shown also returns to the top', async () => {
+  const { user } = renderApp('/privacy')
+  document.documentElement.scrollTop = 500
+
+  await user.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Privacy' }))
+
+  expect(screen.getByRole('main')).toHaveFocus()
+  expect(document.documentElement.scrollTop).toBe(0)
+})

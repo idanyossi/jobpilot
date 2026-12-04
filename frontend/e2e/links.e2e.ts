@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { DEV_ROUTES, PUBLIC_ROUTES } from './routes.ts'
 
 // How links look and move: docs/design/README.md, "Links".
 
-const ROUTES = ['/', '/signup', '/login', '/privacy', '/terms', '/accessibility', '/style-guide']
+const ROUTES = [...PUBLIC_ROUTES, ...DEV_ROUTES]
 
 /** What a standalone link shows right now: its grey underline and its stroke. */
 function marks(link: Locator) {

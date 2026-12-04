@@ -7,17 +7,18 @@ JobPilot is a job-search copilot. It reads your resume and the job postings you 
 ```
 ┌──────────────────────┐        HTTPS / JSON + SSE        ┌──────────────────────────┐
 │  Frontend (React+TS) │ ───────────────────────────────▶ │  API server (Go, cmd/api)│
-│  Vite, React Router  │                                  │  chi router, pgx         │
-└──────────────────────┘                                  └────────────┬─────────────┘
-                                                                       │ enqueue jobs
-                                                                       ▼
-┌──────────────────────┐   poll jobs table (SKIP LOCKED)  ┌──────────────────────────┐
-│ Worker (Go, cmd/     │ ◀─────────────────────────────── │  Postgres 17 + pgvector  │
-│ worker) — later      │ ───────────────────────────────▶ │  relational + embeddings │
-└─────────┬────────────┘                                  └──────────────────────────┘
-          │ user's own API key (encrypted at rest)
-          ▼
-   LLM / embedding provider, Gmail API (OAuth)
+│  Vite, React Router  │                                  │  chi router, pgx         │──┐
+└──────────────────────┘                                  └────────────┬─────────────┘  │
+                                                                       │ enqueue jobs   │
+                                                                       ▼                │
+┌──────────────────────┐   poll jobs table (SKIP LOCKED)  ┌──────────────────────────┐  │
+│ Worker (Go, cmd/     │ ◀─────────────────────────────── │  Postgres 17 + pgvector  │  │
+│ worker) — later      │ ───────────────────────────────▶ │  relational + embeddings │  │
+└─────────┬────────────┘                                  └──────────────────────────┘  │
+          │ user's own API key (encrypted at rest)                                      │
+          ▼                                                                             │
+   LLM / embedding provider, Gmail API (OAuth)  ◀───────────────────────────────────────┘
+                                                   sync RAG queries, with the user's key
 ```
 
 One database holds both relational data and vectors (pgvector). That keeps ops simple and lets a single SQL query join "chunks similar to this job posting" with "chunks that belong to this user".
@@ -61,8 +62,8 @@ OAuth refresh token (encrypted) → fetch new messages since the last sync → c
 ## Security decisions
 
 - **BYO API key** is encrypted with AES-256-GCM using a master key from `JOBPILOT_MASTER_KEY`. It is never returned to the client; the UI shows only the last 4 characters.
-- **Gmail** uses OAuth with the read-only scope plus send-to-self only. During development the Google app stays in testing mode (up to 100 test users), so no Google security review is needed.
-- **Prompt injection**: email bodies and job postings are untrusted. They go to the LLM only as data, inside delimited blocks. The LLM can only return a constrained JSON schema (a label and a short reason), never actions. Side effects such as sending the digest email are performed by code, always to the account owner.
+- **Gmail** uses OAuth with the read-only scope only: JobPilot can’t send, delete or change email. During development the Google app stays in testing mode (up to 100 test users), so no Google security review is needed.
+- **Prompt injection**: email bodies and job postings are untrusted. They go to the LLM only as data, inside delimited blocks. The LLM can only return a constrained JSON schema (a label and a short reason), never actions. Side effects such as sending the digest email are performed by code, always to the account owner, and never through their Gmail. How the digest is delivered is decided when it is built.
 
 ## Why these choices
 

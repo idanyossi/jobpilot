@@ -80,6 +80,7 @@
   --container-prose: 68ch;
   --container-lead: 60ch;
   --container-note: 36ch; /* short blurbs, e.g. the footer summary */
+  --container-headline: 51.25rem; /* 820 px, the hero headline */
   --container-content: 72rem; /* 1152 px, the page's max width */
 
   /* --------------------------------------------------------------- spacing */

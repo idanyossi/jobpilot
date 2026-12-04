@@ -22,6 +22,8 @@ export default function SiteFooter() {
             </p>
           </div>
           <LinkGroup label="JobPilot">
+            <FooterLink to="/#how-it-works">How it works</FooterLink>
+            <FooterLink to="/#demo">Try the demo</FooterLink>
             <FooterLink to="/signup">Sign up</FooterLink>
             <FooterLink to="/login">Log in</FooterLink>
           </LinkGroup>

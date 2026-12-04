@@ -35,7 +35,9 @@ async function tabThrough(page: Page) {
     const elements = document.querySelectorAll(
       'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])',
     )
-    return [...elements].map((element, index) => {
+    // Not what CSS hides at this width, such as the header's links on a phone.
+    const shown = [...elements].filter((element) => element.checkVisibility())
+    return shown.map((element, index) => {
       element.setAttribute('data-tab-id', String(index))
       return `${index} ${element.tagName.toLowerCase()} ${element.textContent?.trim()}`
     })

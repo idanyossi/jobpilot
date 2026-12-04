@@ -56,7 +56,7 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 
 [`PenMarks.tsx`](../../frontend/src/components/PenMarks.tsx). Static, decorative marks drawn in Pen.
 
-- **`PenRing`**: a hand-drawn ring laid over a number's box (the 404 page; later the Match score and the step numbers).
+- **`PenRing`**: a hand-drawn ring laid over a number's box (the 404 page and the "How it works" step numbers; later the Match score).
 - **`PenStroke`**: the stroke under the "Built by" signature. It stretches to the width of its box.
 
 ## Container
@@ -68,10 +68,11 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 [`Layout.tsx`](../../frontend/src/components/Layout.tsx) wraps every route (see `routes.tsx`), so a page renders only what goes in `<main>`, inside a [`Page`](../../frontend/src/components/Page.tsx) that sets the title, language and direction.
 
 - **Skip link:** "Skip to content" is first in tab order, parked above the page until focused. It moves focus to `<main>`.
-- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the wordmark (to `/`), the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit.
+- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the wordmark (to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit.
 - **Main:** takes the spare height, so the footer sits at the bottom of a short page.
 - **Footer** ([`SiteFooter.tsx`](../../frontend/src/components/SiteFooter.tsx)): on Desk with a Rule top border. Wordmark and summary, the "JobPilot" and "Legal" link groups (each a named `<nav>`), the "Built by" signature with GitHub and LinkedIn, and "Back to top".
 - **After following a link** inside the app, the page scrolls to the top and focus moves to `<main>`, as a full page load would. Back and Forward are left to the browser.
+- **Section links:** a link such as `/#how-it-works` scrolls to that section and focuses it instead, from any page; opening such an address does the same. The target needs an `id` and `tabIndex={-1}`.
 
 ## Theme toggle
 

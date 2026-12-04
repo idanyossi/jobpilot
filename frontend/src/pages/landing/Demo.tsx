@@ -138,26 +138,31 @@ function Result({
       <p id={labelId} className="mt-8 font-bold">
         Match reasons
       </p>
+      {/* Numbered by hand, so the pen can ring the hovered reason's number.
+          Hovering is visual only: reasons aren't controls, so the cursor
+          stays an arrow rather than the text I-beam. */}
       <ol
         aria-labelledby={labelId}
-        className="mt-2 list-decimal space-y-2 ps-6 marker:font-bold marker:lining-nums"
+        className="mt-2 cursor-default space-y-1"
         onMouseLeave={() => onHover(null)}
       >
-        {reasons.map((reason, index) => (
-          <li
-            key={reason.text}
-            onMouseEnter={() => onHover(index + 1)}
-            // The hovered reason takes the Pen rule its cited lines carry; the
-            // others fade to Graphite. Visual only: reasons aren't controls.
-            className={`border-s-3 ps-2 transition-colors duration-quick ${
-              hovered === index + 1
-                ? 'border-pen'
-                : `border-transparent ${hovered === null ? '' : 'text-graphite'}`
-            }`}
-          >
-            {reason.text}
-          </li>
-        ))}
+        {reasons.map((reason, index) => {
+          const number = index + 1
+          const dimmed = hovered !== null && hovered !== number
+          return (
+            <li
+              key={reason.text}
+              onMouseEnter={() => onHover(number)}
+              className={`flex items-start gap-2 transition-colors duration-quick ${dimmed ? 'text-graphite' : ''}`}
+            >
+              <span className="relative flex size-8 shrink-0 items-center justify-center font-bold lining-nums">
+                {hovered === number && <PenRing draw className="absolute inset-0" />}
+                {number}.
+              </span>
+              <span className="min-w-0">{reason.text}</span>
+            </li>
+          )
+        })}
       </ol>
       {gap && <p className="mt-4 text-graphite">{gap}</p>}
 

@@ -120,7 +120,7 @@ The logic is in [`theme/theme.ts`](../../frontend/src/theme/theme.ts).
 - `pen-draw`, `highlighter-sweep` and `result-swap` play when their element mounts. The result and the sheet are keyed by posting, so each new choice replays them.
 - The sweep grows from the inline-start edge, staggered by `--sweep-order`.
 - Until the demo first scrolls into view, `data-marks="waiting"` pauses them, so the first playthrough is seen. Without IntersectionObserver, or with reduced motion, nothing waits.
-- Hovering a Match reason fades the highlight off the lines it doesn't cite. The hovered reason takes the same 3 px Pen start-edge rule as its lines, and the other reasons fade to Graphite, so the reason shows its link to the sheet. This is hover only: reasons aren't controls, so they aren't Tab stops, and the reason numbers on each line carry the same link.
+- Hovering a Match reason fades the highlight off the lines it doesn't cite. The pen rings the hovered reason's number (`PenRing` with `draw`) and the other reasons fade to Graphite, so the reason shows its link to the sheet. The cursor over the reasons is the arrow, not the text I-beam. Reasons are numbered by hand for this, not by the list marker. This is hover only: reasons aren't controls, so they aren't Tab stops, and the reason numbers on each line carry the same link.
 - Reduced motion zeroes every duration, so the marks appear already drawn.
 
 **Tests:** `Demo.test.tsx` through `renderApp('/')`; `e2e/landing.e2e.ts` for keys, axe on every posting in both themes, the non-colour marking and reduced motion.

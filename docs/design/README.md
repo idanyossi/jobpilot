@@ -183,7 +183,7 @@ When a Job posting is selected in the demo:
 
 1. The pen ring around the Match score draws itself (`mark`, `ease-out`) while the number and the word (strong, partial or weak) change (`base`).
 2. The highlighter sweeps across each cited Experience line in turn (`mark`, `stagger` between lines). Each line gains its Pen start-edge rule and the number of the Match reason it backs.
-3. Hovering a Match reason re-marks only that reason's lines. Leaving it restores all of them. (Focus was dropped in #30: reasons aren't controls, so they aren't Tab stops.)
+3. Hovering a Match reason rings its number in pen and re-marks only that reason's lines; the other reasons fade to Graphite. Leaving it restores all of them. (Focus was dropped in #30: reasons aren't controls, so they aren't Tab stops.)
 
 The sequence plays once by itself, the first time the demo enters the viewport, with the default posting selected. After that it plays only when the user acts.
 

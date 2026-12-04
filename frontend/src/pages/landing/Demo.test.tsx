@@ -9,7 +9,8 @@ const demo = () => within(screen.getByRole('region', { name: 'Try it on a sample
 const reasons = () =>
   within(demo().getByRole('list', { name: 'Match reasons' }))
     .getAllByRole('listitem')
-    .map((item) => item.textContent)
+    // Each reason reads as its number, then its text.
+    .map((item) => item.textContent!.replace(/^\d+\.\s*/, ''))
 const sheet = () => within(demo().getByRole('region', { name: 'Tal’s experience' }))
 
 /** Each line of Tal's experience that is highlighted, with what it says about its citation. */

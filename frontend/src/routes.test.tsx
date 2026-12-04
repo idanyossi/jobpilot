@@ -16,7 +16,7 @@ function expectDocument(title: string) {
 }
 
 test.each([
-  ['/', 'JobPilot', 'JobPilot'],
+  ['/', 'Know why a job fits you, line by line.', 'JobPilot'],
   ['/signup', 'Sign up', 'Sign up – JobPilot'],
   ['/login', 'Log in', 'Log in – JobPilot'],
   ['/privacy', 'Privacy policy', 'Privacy policy – JobPilot'],
@@ -38,7 +38,7 @@ test('an unknown path renders the 404 page, whose link leads home', async () => 
 
   await user.click(screen.getByRole('link', { name: 'Go to the home page' }))
 
-  expect(screen.getByRole('heading', { level: 1, name: 'JobPilot' })).toBeVisible()
+  expect(screen.getByRole('heading', { level: 1, name: /^Know why a job fits/ })).toBeVisible()
   expect(window.location.pathname).toBe('/')
   expectDocument('JobPilot')
 })

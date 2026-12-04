@@ -46,8 +46,8 @@ test('the toggle works from the keyboard', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'select keyboard behaviour checked in Chromium only')
 
   await page.goto('/')
-  // Skip link, wordmark, then the toggle.
-  for (let press = 0; press < 3; press++) await page.keyboard.press('Tab')
+  // Skip link, wordmark, the two section links, then the toggle.
+  for (let press = 0; press < 5; press++) await page.keyboard.press('Tab')
   await expect(toggle(page)).toBeFocused()
   await page.keyboard.press('d')
 

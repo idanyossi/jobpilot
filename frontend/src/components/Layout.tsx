@@ -9,7 +9,7 @@ import SiteHeader from './SiteHeader'
  */
 export default function Layout() {
   const main = useRef<HTMLElement>(null)
-  useStartNewPageAtMain(main)
+  useScrollAndFocusAfterNavigation(main)
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -33,18 +33,31 @@ export default function Layout() {
  * A full page load starts at the top with nothing focused; a client-side
  * navigation would keep the old scroll position and focus. So after following
  * a link, scroll to the top and focus `<main>`, which also tells a screen
- * reader that the page changed. Back and Forward are left to the browser.
+ * reader that the page changed. A link to a section (`/#how-it-works`) goes to
+ * that section instead, as does opening such a URL. Back and Forward are left
+ * to the browser.
  */
-function useStartNewPageAtMain(main: RefObject<HTMLElement | null>) {
-  const { pathname } = useLocation()
+function useScrollAndFocusAfterNavigation(main: RefObject<HTMLElement | null>) {
+  const { pathname, hash, key } = useLocation()
   const navigation = useNavigationType()
-  const shown = useRef(pathname)
+  const shown = useRef<{ pathname: string; key: string }>(null)
 
   useLayoutEffect(() => {
-    if (shown.current === pathname) return
-    shown.current = pathname
-    if (navigation === 'POP') return
-    document.documentElement.scrollTop = 0
-    main.current?.focus({ preventScroll: true })
-  }, [main, pathname, navigation])
+    const previous = shown.current
+    if (previous?.key === key) return
+    shown.current = { pathname, key }
+    // The first page load counts as "POP", but nothing has scrolled it to the
+    // section yet: the section didn't exist until React rendered it.
+    if (previous && navigation === 'POP') return
+
+    const section = hash && document.getElementById(hash.slice(1))
+    if (section) {
+      // Not in jsdom, hence the `?.`.
+      section.scrollIntoView?.()
+      section.focus({ preventScroll: true })
+    } else if (previous && previous.pathname !== pathname) {
+      document.documentElement.scrollTop = 0
+      main.current?.focus({ preventScroll: true })
+    }
+  }, [main, pathname, hash, key, navigation])
 }

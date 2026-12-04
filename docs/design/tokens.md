@@ -75,6 +75,7 @@ Alegreya's default figures are old-style (descending), which suit running text. 
 | `max-w-prose` | 68ch | Running text. Longer lines get hard to track. |
 | `max-w-lead` | 60ch | The hero lead, which is larger. |
 | `max-w-note` | 36ch | A short blurb, such as the footer's summary. |
+| `max-w-headline` | 51.25rem (820 px) | The hero headline. |
 | `max-w-content` | 72rem (1152 px) | The page's content width. |
 
 ### Font files and licence

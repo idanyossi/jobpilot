@@ -2,6 +2,18 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-04: landing page sections (ticket #29)
+
+`/` now has every section in the approved order, with the approved copy. The demo's section is a placeholder until #30. No colour changed.
+
+- **Demo slot:** the Desk band with the approved heading and a dashed box saying "The demo isn't built yet." That sentence is new and temporary; #30 replaces the box.
+- **In-page links** are now in the header (from `md`) and the footer ("How it works", "Try the demo"). Following one, from any page, scrolls to the section and moves focus to it.
+- **Hero headline:** a new token `--container-headline` (820 px, `max-w-headline`). From `lg` it wraps normally rather than balanced, so it breaks as drawn.
+- **Diagram:** left to right from `lg`, top to bottom below it, because the wide drawing's text gets too small in a narrower column. Its accessible name, which describes the connections, is new wording.
+- **Architecture:** [ARCHITECTURE.md](../ARCHITECTURE.md) gained the arrow from the API to the AI provider that the approved diagram draws.
+- **Cited line in the bullet sample:** its own block under "From:", so it has one unbroken Pen rule.
+- **Step numbers** sit in a 64 px pen ring.
+
 ## 2026-12-03: core components and page layout (ticket #27)
 
 Button, ButtonLink, TextLink, Surface, Container, two icons, two pen marks and the shared page layout, described in [components.md](components.md). Every page now has the skip link, header and footer. No colour changed.

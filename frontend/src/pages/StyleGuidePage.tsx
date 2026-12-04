@@ -1,12 +1,14 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button, ButtonLink } from '../components/Button'
 import Container from '../components/Container'
+import Form, { FormStatus } from '../components/Form'
 import { ArrowUpIcon, MoonIcon, SunIcon } from '../components/icons'
 import Page from '../components/Page'
-import { PenRing, PenStroke } from '../components/PenMarks'
+import { PenAlert, PenArrow, PenRing, PenStroke } from '../components/PenMarks'
 import SiteFooter from '../components/SiteFooter'
 import SiteHeader from '../components/SiteHeader'
 import Surface from '../components/Surface'
+import TextField from '../components/TextField'
 import TextLink from '../components/TextLink'
 import ThemeToggle from '../components/ThemeToggle'
 import themeCss from '../styles/theme.css?raw'
@@ -86,6 +88,7 @@ function Components() {
           <ButtonLink to="/signup">ButtonLink (goes to a page)</ButtonLink>
         </div>
       </Group>
+      <FormSamples />
       <Group title="Text link">
         <p>
           An <TextLink to="/privacy">inline link</TextLink> sits in running text.
@@ -135,6 +138,8 @@ function Components() {
             Signature
             <PenStroke className="h-3 w-full" />
           </span>
+          <PenArrow className="h-6 w-16" />
+          <PenAlert className="size-6 text-error" />
         </div>
       </Group>
       <Group title="Theme toggle">
@@ -143,6 +148,41 @@ function Components() {
           It flips the theme of the whole page. The two panels stay light and dark in development
           whatever you choose.
         </p>
+      </Group>
+    </>
+  )
+}
+
+function FormSamples() {
+  const [sent, setSent] = useState(false)
+  return (
+    <>
+      <Group title="Text field">
+        <div className="grid max-w-note gap-6">
+          <TextField label="Label" />
+          <TextField label="With a hint" hint="At least 8 characters." type="password" />
+          <TextField
+            label="With an error"
+            type="email"
+            defaultValue="name@"
+            error="Enter an email address like name@example.com."
+          />
+        </div>
+      </Group>
+      <Group title="Form">
+        <div className="max-w-note">
+          <Form aria-label="Sample form" onSubmit={() => setSent(true)}>
+            <TextField label="Anything" name="anything" />
+            <Button type="submit" className="justify-self-start">
+              Submit the sample form
+            </Button>
+          </Form>
+          <FormStatus>
+            {sent && (
+              <p className="mt-6">This text is in a FormStatus, so a screen reader announces it.</p>
+            )}
+          </FormStatus>
+        </div>
       </Group>
     </>
   )

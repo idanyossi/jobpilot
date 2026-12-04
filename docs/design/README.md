@@ -15,6 +15,7 @@ Once tokens and components exist in code, the code is the source of truth and th
 - [Motion](#motion)
 - [The bold element](#the-bold-element-the-highlighter-and-the-pen)
 - [Landing page](#landing-page): layout, wireframes and copy for each section
+- [Signup and login](#signup-and-login): layout and copy
 - [Demo data](#demo-data)
 
 ## Direction: the reviewer's desk
@@ -51,7 +52,7 @@ We chose this over the common generated-page defaults (cream and terracotta, nea
 
 ## Colour
 
-Six named colours, each with a light and a dark value, plus two derived tokens (Rule and Desk) that are not used for text.
+Seven named colours, each with a light and a dark value, plus two derived tokens (Rule and Desk) that are not used for text.
 
 | Name | Light | Dark | Role |
 |---|---|---|---|
@@ -61,6 +62,7 @@ Six named colours, each with a light and a dark value, plus two derived tokens (
 | **Graphite** | `#4A5366` | `#A7AFBF` | Secondary text, captions, notes |
 | **Pen** | `#2440B3` | `#9DB0FF` | Pen marks (monogram ring, score ring, step rings, margin note, signature stroke, link strokes), the primary button, the focus ring, hover, inline-link underlines, the start-edge rule on cited lines |
 | **Highlighter** | `#FFE14D` | `#4F4300` | Background of a cited Experience line, only |
+| **Error** | `#A8201A` | `#FF9D93` | Form errors only: the handwritten note under an invalid field (a reviewer's red pen; added in #28) |
 | *Rule* (derived) | `#7A8396` | `#6B7489` | Borders of inputs and choices, dividers, the resting underline of nav and footer links |
 | *Desk* (derived) | `#E6EAF1` | `#0C1018` | The band behind the demo, and the footer |
 
@@ -87,6 +89,7 @@ Six named colours, each with a light and a dark value, plus two derived tokens (
 | Pen on Highlighter (cited-line rule, focus ring over a cited line) | 6.56 | 4.72 |
 | Paper on Pen (primary button label) | 7.97 | 8.53 |
 | Paper on Ink (primary button label on hover) | 15.02 | 14.73 |
+| Error on Paper (form error notes) | 6.79 | 8.88 |
 
 | Non-text pair (3:1 needed) | Light | Dark |
 |---|---|---|
@@ -101,7 +104,7 @@ Six named colours, each with a light and a dark value, plus two derived tokens (
 - **Every link is underlined at rest**, in Ink text, so it never takes hover or colour to find one. See [Links](#links).
 - **No red, amber or green for scores.** The Match score is shown as a number and a word (strong, partial, weak), never as a traffic-light colour.
 - **Focus ring:** a 2px Pen outline with a 2px offset, on every interactive element.
-- **Error text** (forms, a later ticket) needs a seventh colour. Its ticket adds it with ratios and records it in the changelog.
+- **Error is for form errors only**, never for scores, buttons or decoration. It's never the only signal: an error is a message in words, with a ringed exclamation mark, in a different face from everything around it.
 
 ## Links
 
@@ -207,6 +210,7 @@ Supporting pen marks, static and drawn in Pen:
 - the ring around each "How it works" step number
 - the italic margin note beside the demo
 - the stroke under the "Built by" signature
+- on signup and login: the stroke under the heading, the margin note by the button, and the red-pen [error notes](#signup-and-login)
 
 The Experience sheet is turned −0.6°, as if laid on the desk. Text inside it stays selectable and readable.
 
@@ -476,6 +480,55 @@ Mobile                              Desktop
 | Credit | Built by / Idan Yossifov, with links "GitHub" and "LinkedIn" |
 | Bottom line (`caption`, Graphite) | No cookies, no analytics. Open source under the MIT licence. |
 | Bottom link | Back to top |
+
+## Signup and login
+
+Approved by the author on 2026-12-04 (ticket #28). The two pages are one form with different words, start-aligned on Paper in a column 36ch wide (`max-w-note`). The form isn't framed: a [Surface](components.md#surface) is only for paper.
+
+```
++------------------------------------+
+| Sign up                       (h1) |
+| ~~~~~~~                            |  <- pen stroke
+| Intro                              |
+| Email                              |
+| [                                ] |
+| (!) Enter your email address.      |  <- only when wrong
+| Password                           |
+| At least 8 characters.             |  <- hint, signup only
+| [                                ] |
+| [Sign up]  <~~ nothing leaves this |  <- pen margin note
+|                page                |
+| +--------------------------------+ |
+| | status, after a valid submit   | |
+| +--------------------------------+ |
+| Have an account? Log in            |
++------------------------------------+
+```
+
+| Element | Sign up | Log in |
+|---|---|---|
+| h1 and button | Sign up | Log in |
+| Intro | Accounts open soon. Nothing you type here is sent or saved. | the same |
+| Labels | Email · Password | Email · Password |
+| Password hint | At least 8 characters. | none |
+| Line under the form | Have an account? Log in | New to JobPilot? Sign up |
+| Margin note beside the button | nothing leaves this page | the same |
+| Status after a valid submit | Accounts open soon. Nothing was sent or saved. | the same |
+
+| Error | Message |
+|---|---|
+| Empty email | Enter your email address. |
+| Malformed email | Enter an email address like name@example.com. |
+| Empty password, signup | Enter a password. |
+| Empty password, login | Enter your password. |
+| Password under 8 characters, signup only | Use at least 8 characters. |
+
+- **Pen touches** (the author found the first version, without them, too plain): a `PenStroke` under the h1, as wide as its words, and a margin note in Alegreya italic, Pen, turned −2°, with a `PenArrow` pointing back at the button. The note is decorative (`aria-hidden`), because the intro says the same.
+- **Errors are a reviewer's note:** Alegreya italic in Error, turned −1°, under the field, after a `PenAlert` (an exclamation mark in a pen ring) whose ring draws itself once (`mark`; already drawn under reduced motion). The field's box doesn't change: the author rejected a red border, and a circle or stroke on the box.
+- **When errors appear:** on submit. While typing, a shown error updates and clears once the value is right; typing never raises a new one.
+- **Focus and announcement:** a failed submit moves focus to the first invalid field and announces every error.
+- **Autocomplete:** signup uses `email` and `new-password`; login uses `username` and `current-password`, so password managers save and fill them.
+- **Until accounts open, nothing is sent or stored.** The intro and status say so; the auth feature must change both.
 
 ## Demo data
 

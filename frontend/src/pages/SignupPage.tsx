@@ -1,12 +1,5 @@
-import Container from '../components/Container'
-import Page from '../components/Page'
+import AuthPage from './auth/AuthPage'
 
 export default function SignupPage() {
-  return (
-    <Page title="Sign up – JobPilot">
-      <Container className="py-16">
-        <h1>Sign up</h1>
-      </Container>
-    </Page>
-  )
+  return <AuthPage mode="signup" />
 }

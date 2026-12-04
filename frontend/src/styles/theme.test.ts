@@ -28,6 +28,7 @@ describe('design tokens', () => {
       'graphite',
       'pen',
       'highlighter',
+      'error',
       'rule',
       'desk',
       'sheet-edge',

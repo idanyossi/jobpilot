@@ -24,6 +24,7 @@ To see every token rendered in both themes, run the frontend dev server and open
 | `graphite` | `#4A5366` | `#A7AFBF` | Secondary text: captions, notes, "Match score N out of 100". Never on Highlighter (3.75:1 in dark). |
 | `pen` | `#2440B3` | `#9DB0FF` | The pen: its marks (monogram and score rings, step rings, margin note, signature and link strokes, the start-edge rule on cited lines), the primary button, the focus ring and hover, and the underline of an inline link. Link text itself is Ink. |
 | `highlighter` | `#FFE14D` | `#4F4300` | The background of a cited Experience line, and nothing else ("highlight means evidence"). Deep olive in dark so Ink on it stays at 8.16:1. |
+| `error` | `#A8201A` | `#FF9D93` | Form errors only: the handwritten note under an invalid field. A reviewer's red pen. Text on Paper (6.79 / 8.88). |
 | `rule` | `#7A8396` | `#6B7489` | Derived. Borders of inputs and choices, dividers, the resting underline of nav and footer links. Never text. Tuned to clear 3:1 against Paper, Sheet and Desk. |
 | `desk` | `#E6EAF1` | `#0C1018` | Derived. The band behind the demo and the footer: the desk the paper lies on. Never text. |
 | `sheet-edge` | transparent | `#6B7489` (Rule) | The edge of a paper surface. In light the `sheet` shadow separates the paper from the desk, so the edge is invisible; in dark the shadow is off and this becomes a Rule border. Use `border border-sheet-edge shadow-sheet` together. It adds no new colour. |

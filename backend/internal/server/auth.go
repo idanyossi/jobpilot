@@ -237,14 +237,20 @@ func (a authRoutes) internalError(w http.ResponseWriter, r *http.Request, err er
 // readJSON decodes a small JSON body into v. It refuses bodies over 16 KiB
 // and unknown fields, and writes the 400 itself when it fails.
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
+	if err := decodeJSON(w, r, v, 16<<10); err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request", msgBadRequest)
 		return false
 	}
 	return true
+}
+
+// decodeJSON decodes a JSON body of at most maxBytes into v, refusing
+// unknown fields. A body that is too large fails with *http.MaxBytesError.
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any, maxBytes int64) error {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
 }
 
 // writeError sends the API's one error shape: {"error": "...", "code": "..."}.

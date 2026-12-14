@@ -3,6 +3,8 @@ import AppHeader from './components/AppHeader'
 import Layout from './components/Layout'
 import AccessibilityPage from './pages/AccessibilityPage'
 import AccessibilityPageHe from './pages/AccessibilityPageHe'
+import DocumentFormPage from './pages/app/experience/DocumentFormPage'
+import DocumentPage from './pages/app/experience/DocumentPage'
 import ExperiencePage from './pages/app/ExperiencePage'
 import SettingsPage from './pages/app/SettingsPage'
 import LandingPage from './pages/LandingPage'
@@ -45,6 +47,9 @@ export function AppRoutes() {
         }
       >
         <Route path="/app/experience" element={<ExperiencePage />} />
+        <Route path="/app/experience/new" element={<DocumentFormPage mode="add" />} />
+        <Route path="/app/experience/:id" element={<DocumentPage />} />
+        <Route path="/app/experience/:id/replace" element={<DocumentFormPage mode="replace" />} />
         <Route path="/app/settings" element={<SettingsPage />} />
         <Route path="/app/*" element={<NotFoundPage />} />
       </Route>

@@ -10,7 +10,13 @@ test('the browser checks visit every route of the app', () => {
   // A `*` route is a 404 page, which the checks reach through an unknown address.
   expect([...PUBLIC_ROUTES, ...APP_ROUTES, ...DEV_ROUTES].sort()).toEqual(
     declared
-      .map((path) => path.replace(/\*$/, 'no-such-page').replace(/^no-such-page$/, '/no-such-page'))
+      .map((path) =>
+        path
+          .replace(/\*$/, 'no-such-page')
+          .replace(/^no-such-page$/, '/no-such-page')
+          // A route with an id is checked with document 1 (see e2e/fake-api.ts).
+          .replace(':id', '1'),
+      )
       .sort(),
   )
 })

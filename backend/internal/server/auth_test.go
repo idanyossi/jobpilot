@@ -19,6 +19,7 @@ import (
 
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
+	"github.com/idanyossi/jobpilot/backend/internal/experience"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 	"github.com/idanyossi/jobpilot/backend/internal/testdb"
 )
@@ -102,6 +103,7 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	h, err := server.New(server.Deps{
 		DB:           p,
 		Auth:         svc,
+		Experience:   experience.NewStore(p),
 		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		CORSOrigins:  []string{devOrigin},
 		CookieSecure: !o.insecureCookie,

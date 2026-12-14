@@ -11,8 +11,8 @@ type Handler = Reply | ((call: Call) => Reply)
 /**
  * Replaces `fetch` with a fake JobPilot API, so a test drives the real app
  * against answers it chooses. Routes are keyed "METHOD /api/path". Asking who
- * is signed in answers "nobody" unless the test says otherwise; anything else
- * not listed fails the test.
+ * is signed in answers "nobody", and the Experience list is empty, unless the
+ * test says otherwise; anything else not listed fails the test.
  *
  *   const api = fakeApi({ 'POST /api/auth/login': { status: 200, body: { user } } })
  *   …
@@ -22,6 +22,7 @@ export function fakeApi(routes: Record<string, Handler> = {}) {
   const calls: Call[] = []
   const all: Record<string, Handler> = {
     'GET /api/auth/session': { status: 200, body: { user: null } },
+    'GET /api/experience/documents': { status: 200, body: { documents: [] } },
     ...routes,
   }
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

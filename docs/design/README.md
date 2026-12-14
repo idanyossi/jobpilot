@@ -17,6 +17,7 @@ Once tokens and components exist in code, the code is the source of truth and th
 - [Landing page](#landing-page): layout, wireframes and copy for each section
 - [Signup and login](#signup-and-login): layout and copy
 - [Legal pages](#legal-pages): privacy, terms and the bilingual accessibility statement
+- [Experience pages](#experience-pages): the list, a document's lines, adding, replacing and deleting
 - [Demo data](#demo-data)
 
 ## Direction: the reviewer's desk
@@ -538,6 +539,24 @@ Approved by the author on 2026-12-04 (ticket #28). The two pages are one form wi
 - **Autocomplete:** signup uses `email` and `new-password`; login uses `username` and `current-password`, so password managers save and fill them.
 - **A problem with the whole form** (the API refused, or didn’t answer) is a red-pen note in the status area, under the form, with the same `PenAlert`. No field is marked, and typing clears it.
 - **Accounts (#53):** a valid submit goes to the API. The margin note no longer says "nothing leaves this page", because something now does.
+
+## Experience pages
+
+Added in #58. The signed-in reader's Experience documents, each split into the Experience lines that match reasons will cite. All under `/app/experience`, in the app layout, start-aligned at the prose measure.
+
+| Page | What it shows |
+|---|---|
+| `/app/experience` | h1 "Experience", an intro, "Add an experience document" (primary), then "Your documents": one row per document, newest first, between Rule dividers. Each row: the title as a standalone link, then in Graphite "Resume, added 3 December 2026" (", replaced …" after a replace) and the lines' progress ("12 lines, all waiting to be processed.") |
+| `/app/experience/new` | h1 "Add an experience document". The form: Title (hint), Kind (two radio choices styled like the demo's posting choices, "Resume" preselected), "Upload a file (optional)", Text (a textarea), "Add document" and "Cancel" |
+| `/app/experience/:id` | "← All experience", h1 the document's title, its dates, the progress sentence, "Replace with a new version" (primary) and "Delete" (`TextButton`), then the **lines sheet** |
+| `/app/experience/:id/replace` | h1 "Replace “title”", the same form, filled with the current version |
+
+- **Lines sheet:** a `Surface` titled "Lines JobPilot found". Each run of lines under one heading gets the heading as an h3 (Sans bold `small`), then the lines in serif `experience`. Each line starts with a small dashed Graphite circle, "waiting to be processed", explained by a legend at the top right. The mark is decorative; the sentence above the sheet says the same in words. Lines aren't highlighted: the Highlighter means *cited*, and nothing cites them yet.
+- **Upload reads into the text box:** choosing a .txt or .md file fills Text (and Title, from the file name, if empty), so the reader sees and can fix what JobPilot will split. The API only ever receives text. A wrong type, a file over 100 KB, or a file that isn't plain text is a red-pen error at the file field.
+- **Delete** asks first, in a native modal `<dialog>`: "Delete “title”?", "Its 12 lines go with it. You can’t undo this.", then "Delete document" (primary) and "Keep it", which has focus. Escape closes it and focus returns to "Delete". Afterwards the list says "Deleted “title”."
+- **States:** loading ("Loading your experience…") and every outcome after a save or delete are said in a status region kept mounted on the page. Empty: "No experience yet", what to add first, "Add your resume" with the pen margin note "start here". Load failure: "JobPilot didn’t answer…" and "Try again". A session that ended elsewhere: "You’re no longer logged in. Log in again", back to this page. Another user's document, or a deleted one: "Document not found", the API's answer for both.
+- **Long content:** titles, headings and lines break anywhere rather than overflow (a pasted URL), so the pages reflow at 320 px.
+- **Words:** "experience document", "line", "resume", "project write-up". Never "chunk", "file" for a document, or "upload" as a noun.
 
 ## Legal pages
 

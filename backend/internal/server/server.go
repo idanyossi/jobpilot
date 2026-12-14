@@ -21,9 +21,10 @@ type Pinger interface {
 
 // Deps are the server's dependencies.
 type Deps struct {
-	DB     Pinger
-	Auth   Authenticator
-	Logger *slog.Logger
+	DB         Pinger
+	Auth       Authenticator
+	Experience ExperienceStore
+	Logger     *slog.Logger
 	// CORSOrigins may call the API from another origin. They are also
 	// trusted by the CSRF check.
 	CORSOrigins []string
@@ -38,6 +39,7 @@ func New(d Deps) (http.Handler, error) {
 		return nil, err
 	}
 	accounts := authRoutes{auth: d.Auth, log: d.Logger, secure: d.CookieSecure}
+	experience := experienceRoutes{store: d.Experience, log: d.Logger}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
@@ -68,6 +70,7 @@ func New(d Deps) (http.Handler, error) {
 			// Routes for signed-in users only; later tickets add theirs here.
 			r.Group(func(r chi.Router) {
 				r.Use(requireUser)
+				experience.mount(r)
 			})
 		})
 	})

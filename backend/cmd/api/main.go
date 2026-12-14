@@ -14,6 +14,7 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/config"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
+	"github.com/idanyossi/jobpilot/backend/internal/experience"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 )
 
@@ -62,6 +63,7 @@ func run(log *slog.Logger) error {
 	handler, err := server.New(server.Deps{
 		DB:           pool,
 		Auth:         accounts,
+		Experience:   experience.NewStore(pool),
 		Logger:       log,
 		CORSOrigins:  cfg.CORSOrigins,
 		CookieSecure: cfg.CookieSecure,

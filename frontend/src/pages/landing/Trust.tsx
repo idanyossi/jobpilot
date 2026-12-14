@@ -28,7 +28,9 @@ export default function Trust() {
           </div>
         ))}
       </div>
-      <p className="mt-8 text-graphite">This site sets no cookies and runs no analytics.</p>
+      <p className="mt-8 text-graphite">
+        This site runs no analytics. Its only cookie keeps you logged in.
+      </p>
     </Section>
   )
 }

@@ -1,4 +1,4 @@
-import { ACCESSIBILITY_ROUTES, COORDINATOR } from './legal/legal'
+import { ACCESSIBILITY_ROUTES, COORDINATOR, LAST_UPDATED } from './legal/legal'
 import LegalPage from './legal/LegalPage'
 
 /**
@@ -9,6 +9,7 @@ import LegalPage from './legal/LegalPage'
 export default function AccessibilityPageHe() {
   return (
     <LegalPage
+      updated={LAST_UPDATED.accessibility}
       heading="הצהרת נגישות"
       title="הצהרת נגישות – JobPilot"
       lang="he"

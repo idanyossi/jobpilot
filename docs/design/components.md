@@ -25,9 +25,9 @@ All components use tokens only and native elements. Tap targets are at least 48 
 - **`Button`** is a `<button>`, for an action on this page (submit a form, play a sample). Its `type` is `button` unless you pass `submit`.
 - **`ButtonLink`** is a real link that looks the same, for going to another page ("Sign up"). Pick by what happens, not by how it looks.
 
-**When to use it:** for the one thing you most want the reader to do. Anything secondary is a text link. **`compact`** (on `ButtonLink`) is for the header, beside text links: 32 px tall, with a 48 px tap target.
+**When to use it:** for the one thing you most want the reader to do. Anything secondary is a text link. **`compact`** (on either) is for a header, beside text links: 32 px tall, with a 48 px tap target ("Sign up", "Open app", "Log out").
 
-There is no secondary or outline button: add one here, with its reason, if a screen needs it. There is no disabled style yet: the signup and login forms send nothing, so their button never waits. Add one with the first request.
+There is no secondary or outline button: add one here, with its reason, if a screen needs it. There is no disabled style. While a request runs, the button keeps its look and focus, changes its words ("Logging in…") and gets `aria-disabled="true"`; the form ignores a second submit. A `disabled` button would drop keyboard focus to the page.
 
 ## TextLink
 
@@ -97,9 +97,12 @@ Icons are decorative and hidden from assistive tech, so the text or control besi
 [`Layout.tsx`](../../frontend/src/components/Layout.tsx) wraps every route (see `routes.tsx`), so a page renders only what goes in `<main>`, inside a [`Page`](../../frontend/src/components/Page.tsx) that sets the title, language and direction.
 
 - **Skip link:** "Skip to content" is first in tab order, parked above the page until focused. It moves focus to `<main>`.
-- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the pen-ringed "J" and serif wordmark (to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, "Log in" and "Sign up". It wraps onto a second row when it doesn't fit. The section in view is marked with `aria-current="location"` by [`useCurrentSection`](../../frontend/src/useCurrentSection.ts) (`IntersectionObserver`, no scroll listener).
+- **Header** ([`SiteHeader.tsx`](../../frontend/src/components/SiteHeader.tsx)): the [`Wordmark`](../../frontend/src/components/Wordmark.tsx) (the pen-ringed "J" and serif "JobPilot", to `/`), from `md` the links "How it works" and "How it's built", the theme toggle, and "Log in" and "Sign up", or one "Open app" button when signed in. While the session is being checked, the signed-out links show. It wraps onto a second row when it doesn't fit. The section in view is marked with `aria-current="location"` by [`useCurrentSection`](../../frontend/src/useCurrentSection.ts) (`IntersectionObserver`, no scroll listener).
 - **Main:** takes the spare height, so the footer sits at the bottom of a short page.
 - **Footer** ([`SiteFooter.tsx`](../../frontend/src/components/SiteFooter.tsx)): on Desk with a Rule top border. Wordmark and summary, the "JobPilot" and "Legal" link groups (each a named `<nav>`), the "Built by" signature with GitHub and LinkedIn, and "Back to top", which scrolls to the header and moves focus there.
+- **App header** ([`AppHeader.tsx`](../../frontend/src/components/AppHeader.tsx)): `Layout` takes a `header` prop, and the signed-in pages under `/app` pass this one. The same shape as the site header: the wordmark (to the Experience page), the "App" nav (Experience, Settings; the page shown has `aria-current="page"`, drawn like the current section), the theme toggle and a compact "Log out" button. If logging out fails, an alert under it says so.
+- **The app's guard** ([`RequireSession.tsx`](../../frontend/src/session/RequireSession.tsx)) wraps the app's layout: a signed-out visitor goes to `/login?next=…` and comes back after logging in; someone who just logged out goes to `/`. While the session is checked, "Checking that you're logged in…" shows.
+- **The footer** offers "Open app" instead of "Sign up" and "Log in" when signed in.
 - **After following a link** inside the app, the page scrolls to the top and focus moves to `<main>`, as a full page load would, including a link to the page already shown. Back and Forward are left to the browser.
 - **Section links:** a link such as `/#how-it-works` scrolls to that section and focuses it instead, from any page; opening such an address does the same. The target needs an `id` and `tabIndex={-1}`.
 

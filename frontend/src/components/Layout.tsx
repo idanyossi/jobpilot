@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
 import SiteFooter from './SiteFooter'
 import SiteHeader from './SiteHeader'
@@ -7,7 +7,7 @@ import SiteHeader from './SiteHeader'
  * The layout every page renders in (see routes.tsx): skip link, header, main
  * and footer. The page itself fills `<main>`.
  */
-export default function Layout() {
+export default function Layout({ header = <SiteHeader /> }: { header?: ReactNode }) {
   const main = useRef<HTMLElement>(null)
   useScrollAndFocusAfterNavigation(main)
 
@@ -26,7 +26,7 @@ export default function Layout() {
       {/* Where "Back to top" goes. It can take focus, so the keyboard moves up
           with the page instead of staying on the footer link. */}
       <div id="top" tabIndex={-1} className="focus-visible:-outline-offset-2">
-        <SiteHeader />
+        {header}
       </div>
       <main id="main" ref={main} tabIndex={-1} className="flex-1 focus-visible:-outline-offset-2">
         <Outlet />

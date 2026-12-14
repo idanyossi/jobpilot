@@ -7,7 +7,7 @@ export default function FinalCta() {
   return (
     <Section id="sign-up" heading="Apply where you fit, with proof." headingClassName="text-cta">
       <p className="mt-4 max-w-lead text-lead">
-        Accounts open soon. You can see the sign-up form now; nothing is stored yet.
+        Accounts open soon. For now, only invited emails can sign up.
       </p>
       <div className="mt-8 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6">
         <ButtonLink to="/signup">Sign up</ButtonLink>

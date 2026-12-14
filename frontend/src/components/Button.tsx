@@ -14,11 +14,16 @@ const small =
   "relative min-h-8 px-3 after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
 
 /** For an action on this page. `type` is "button" unless you say "submit". */
-export function Button({ type = 'button', className = '', ...props }: ComponentProps<'button'>) {
+export function Button({
+  type = 'button',
+  compact = false,
+  className = '',
+  ...props
+}: ComponentProps<'button'> & { compact?: boolean }) {
   return (
     <button
       type={type}
-      className={`${primary} ${regular} cursor-pointer ${className}`}
+      className={`${primary} ${compact ? small : regular} cursor-pointer ${className}`}
       {...props}
     />
   )

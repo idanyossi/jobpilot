@@ -1,7 +1,10 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
+import AppHeader from './components/AppHeader'
 import Layout from './components/Layout'
 import AccessibilityPage from './pages/AccessibilityPage'
 import AccessibilityPageHe from './pages/AccessibilityPageHe'
+import ExperiencePage from './pages/app/ExperiencePage'
+import SettingsPage from './pages/app/SettingsPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -9,12 +12,14 @@ import PrivacyPage from './pages/PrivacyPage'
 import SignupPage from './pages/SignupPage'
 import StyleGuidePage from './pages/StyleGuidePage'
 import TermsPage from './pages/TermsPage'
+import RequireSession from './session/RequireSession'
+import { APP_HOME } from './session/session'
 
 /** The one route tree of the app. Declarative Mode only (ADR-0001). */
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Every page renders inside the shared layout. */}
+      {/* Every public page renders inside the shared layout. */}
       <Route element={<Layout />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/signup" element={<SignupPage />} />
@@ -27,6 +32,21 @@ export function AppRoutes() {
             which removes the route and drops the page from the bundle. */}
         {import.meta.env.DEV && <Route path="/style-guide" element={<StyleGuidePage />} />}
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+      {/* Outside the layout, so the redirect happens before any page mounts
+          (the guard still applies at the page it leads to). */}
+      <Route path="/app" element={<Navigate to={APP_HOME} replace />} />
+      {/* The signed-in app: its own header, and only for a signed-in user. */}
+      <Route
+        element={
+          <RequireSession>
+            <Layout header={<AppHeader />} />
+          </RequireSession>
+        }
+      >
+        <Route path="/app/experience" element={<ExperiencePage />} />
+        <Route path="/app/settings" element={<SettingsPage />} />
+        <Route path="/app/*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

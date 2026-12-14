@@ -2,6 +2,17 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-14: accounts and the app shell (ticket #53)
+
+The signup and login forms now talk to the API, and the signed-in app has its own header. No colour or token value changed.
+
+- **App header** (`AppHeader`): wordmark, "Experience" and "Settings", theme toggle, and a compact "Log out" button. The page shown is marked with `aria-current="page"`, drawn with the same pen stroke as the current landing section.
+- **`Wordmark`** was taken out of the site header, so both headers share it. **`Button`** gained `compact`, like `ButtonLink`.
+- **"Open app"** replaces "Log in" and "Sign up" in the site header and footer when signed in.
+- **Form-level errors** (wrong password, not invited, no answer) are red-pen notes in the status area. The intro and margin notes changed: see [README.md](README.md#signup-and-login).
+- **One cookie:** principle 7 and the "no cookies" lines (footer, trust section) now say the site's only cookie keeps you logged in.
+- **Legal pages** each carry their own "last updated" date.
+
 ## 2026-12-04: whole-site audit (ticket #32)
 
 Fixes from the accessibility, privacy and performance audit ([results](../accessibility-audit.md)). No colour, token or copy changed.

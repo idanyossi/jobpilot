@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { renderApp } from '../../test/render-app'
 
 // The demo as a visitor meets it on `/`: pick a posting, read the result,
@@ -132,7 +132,9 @@ test('the demo makes no network request', async () => {
   for (const posting of POSTINGS)
     await user.click(demo().getByRole('radio', { name: posting.choice }))
 
-  expect(fetch).not.toHaveBeenCalled()
+  // Only the app's own question, who is signed in, which every page asks.
+  const asked = vi.mocked(fetch).mock.calls.map(([input]) => String(input))
+  expect(asked.filter((url) => url !== '/api/auth/session')).toEqual([])
 })
 
 test('each posting is named by company and title, and described by its summary', () => {

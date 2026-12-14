@@ -40,7 +40,7 @@ We chose this over the common generated-page defaults (cream and terracotta, nea
    - Content reflows at 320 px and at 200% zoom without sideways scrolling.
    - It survives forced colours: nothing relies on a background image or a borderless fill to be seen.
 6. **Direction-ready.** Layout uses CSS logical properties (`padding-inline`, `margin-block`, `inset-inline-start`, `border-inline-start`). Content is start-aligned, so a Hebrew page with `dir="rtl"` mirrors with no extra CSS. Nothing on the landing page is centred.
-7. **Private by default.** No third-party requests (fonts, icons and scripts are all served by us), no cookies, no analytics, no accessibility overlay widget.
+7. **Private by default.** No third-party requests (fonts, icons and scripts are all served by us), no analytics, no accessibility overlay widget, and one cookie only: the strictly necessary session cookie of a signed-in user (#53).
 
 ## Voice
 
@@ -384,7 +384,7 @@ Three plain statements under a single Rule divider, with no icons and no cards. 
 | Text | JobPilot asks for read-only access to find replies about your applications. It can't send, delete or change your email. |
 | h3 | Nothing invented |
 | Text | Every match reason and tailored bullet must cite your experience. If there's no line to point to, JobPilot doesn't say it. |
-| Closing line (Graphite) | This site sets no cookies and runs no analytics. |
+| Closing line (Graphite) | This site runs no analytics. Its only cookie keeps you logged in. |
 
 Every claim here must stay true. If the product changes (for example the Gmail scope), update this copy in the same PR.
 
@@ -481,7 +481,7 @@ Mobile                              Desktop
 | Group "JobPilot" | How it works · Try the demo · Sign up · Log in |
 | Group "Legal" | Privacy · Terms · Accessibility |
 | Credit | Built by / Idan Yossifov, with links "GitHub" and "LinkedIn" |
-| Bottom line (`caption`, Graphite) | No cookies, no analytics. Open source under the MIT licence. |
+| Bottom line (`caption`, Graphite) | No analytics, and only a cookie to keep you logged in. Open source under the MIT licence. |
 | Bottom link | Back to top |
 
 ## Signup and login
@@ -511,12 +511,13 @@ Approved by the author on 2026-12-04 (ticket #28). The two pages are one form wi
 | Element | Sign up | Log in |
 |---|---|---|
 | h1 and button | Sign up | Log in |
-| Intro | Accounts open soon. Nothing you type here is sent or saved. | the same |
+| Intro | Accounts aren’t open to everyone yet: for now, only invited emails can sign up. | Password reset isn’t available yet. If you can’t log in, write to *contact email*. |
 | Labels | Email · Password | Email · Password |
 | Password hint | At least 8 characters. | none |
 | Line under the form | Have an account? Log in | New to JobPilot? Sign up |
-| Margin note beside the button | nothing leaves this page | the same |
-| Status after a valid submit | Accounts open soon. Nothing was sent or saved. | the same |
+| Margin note beside the button | invited emails only, for now | welcome back |
+| Button while the request runs | Signing up… | Logging in… |
+| After a valid submit | The app, at the page asked for (`?next=`), or the Experience page | the same |
 
 | Error | Message |
 |---|---|
@@ -525,13 +526,18 @@ Approved by the author on 2026-12-04 (ticket #28). The two pages are one form wi
 | Empty password, signup | Enter a password. |
 | Empty password, login | Enter your password. |
 | Password under 8 characters, signup only | Use at least 8 characters. |
+| Wrong email or password (one message for both), login | That email and password don’t match an account. Check both and try again. |
+| Email not invited, signup | Accounts aren’t open yet. For now, only invited emails can sign up. |
+| Email has an account, wrong password, signup | We couldn’t sign you up with these details. If you already have an account, log in. |
+| No answer from the API | JobPilot didn’t answer. Check your connection and try again. |
 
 - **Pen touches** (the author found the first version, without them, too plain): a `PenStroke` under the h1, as wide as its words, and a margin note in Alegreya italic, Pen, turned −2°, with a `PenArrow` pointing back at the button. The note is decorative (`aria-hidden`), because the intro says the same.
 - **Errors are a reviewer's note:** Alegreya italic in Error, turned −1°, under the field, after a `PenAlert` (an exclamation mark in a pen ring) whose ring draws itself once (`mark`; already drawn under reduced motion). The field's box doesn't change: the author rejected a red border, and a circle or stroke on the box.
 - **When errors appear:** on submit. While typing, a shown error updates and clears once the value is right; typing never raises a new one.
 - **Focus and announcement:** a failed submit moves focus to the first invalid field and announces every error.
 - **Autocomplete:** signup uses `email` and `new-password`; login uses `username` and `current-password`, so password managers save and fill them.
-- **Until accounts open, nothing is sent or stored.** The intro and status say so; the auth feature must change both.
+- **A problem with the whole form** (the API refused, or didn’t answer) is a red-pen note in the status area, under the form, with the same `PenAlert`. No field is marked, and typing clears it.
+- **Accounts (#53):** a valid submit goes to the API. The margin note no longer says "nothing leaves this page", because something now does.
 
 ## Legal pages
 

@@ -27,10 +27,13 @@ func TestHealth(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := New(Deps{
+			h, err := New(Deps{
 				DB:     fakeDB{err: tc.dbErr},
 				Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 			})
+			if err != nil {
+				t.Fatal(err)
+			}
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/health", nil))
 

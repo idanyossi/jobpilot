@@ -61,6 +61,10 @@ OAuth refresh token (encrypted) → fetch new messages since the last sync → c
 
 ## Security decisions
 
+- **Accounts** (#53): passwords are hashed with argon2id (OWASP's parameters: 19 MiB, 2 passes). Signup is limited to `JOBPILOT_SIGNUP_ALLOWLIST` until the deploy milestone. Login gives one message for an unknown email and a wrong password, after the same hashing work.
+- **Sessions** are server-side: a random 130-bit token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie named `__Host-jobpilot_session`; Postgres keeps only its SHA-256 (`sessions`). They last 30 days from last use, renewed at most hourly, and logout deletes the row. Login replaces any session the browser already had.
+- **CSRF**: `SameSite=Lax`, plus Go's `http.CrossOriginProtection` on every `/api` route, which refuses a state-changing request that the browser marks as cross-origin (`Sec-Fetch-Site`, or `Origin` for older browsers). The CORS origins are its only trusted exceptions.
+
 - **BYO API key** is encrypted with AES-256-GCM using a master key from `JOBPILOT_MASTER_KEY`. It is never returned to the client; the UI shows only the last 4 characters.
 - **Gmail** uses OAuth with the read-only scope only: JobPilot can’t send, delete or change email. During development the Google app stays in testing mode (up to 100 test users), so no Google security review is needed.
 - **Prompt injection**: email bodies and job postings are untrusted. They go to the LLM only as data, inside delimited blocks. The LLM can only return a constrained JSON schema (a label and a short reason), never actions. Side effects such as sending the digest email are performed by code, always to the account owner, and never through their Gmail. How the digest is delivered is decided when it is built.

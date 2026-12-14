@@ -17,7 +17,7 @@ test.each(['/app', '/app/experience', '/app/settings?tab=x#y'])(
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeVisible()
     expect(window.location.pathname).toBe('/login')
     const next = new URLSearchParams(window.location.search).get('next')
-    expect(next).toBe(url)
+    expect(next).toBe(url === '/app' ? '/app/experience' : url)
   },
 )
 

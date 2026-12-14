@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fakeApi } from './fake-api.ts'
 import { PUBLIC_ROUTES } from './routes.ts'
 
 // The privacy policy's promises, checked in a real browser: no request leaves
-// the site's origin and no cookie is set, on any public page, even after using
-// everything on it.
+// the site's origin and no cookie is set, on any public page, for a visitor
+// without an account, even after using everything on it. (The API is faked;
+// it alone would set the session cookie, on login.)
 
 /** Does what a visitor can do on the page without leaving it. */
 async function use(page: Page) {
@@ -54,6 +56,7 @@ for (const route of PUBLIC_ROUTES) {
       if (cookie) cookieHeaders.push(`${response.url()}: ${cookie}`)
     })
 
+    await fakeApi(page)
     await page.goto(route)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await use(page)

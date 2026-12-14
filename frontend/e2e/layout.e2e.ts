@@ -1,10 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { DEV_ROUTES, PUBLIC_ROUTES } from './routes.ts'
+import { fakeApi } from './fake-api.ts'
+import { APP_ROUTES, DEV_ROUTES, PUBLIC_ROUTES } from './routes.ts'
 
 // The whole-site checks (ticket #32): every route in ./routes.ts, in both
 // themes, on a phone and a desktop.
-const ROUTES = [...PUBLIC_ROUTES, ...DEV_ROUTES]
+const ROUTES = [...PUBLIC_ROUTES, ...APP_ROUTES, ...DEV_ROUTES]
 const SCHEMES = ['light', 'dark'] as const
 const WIDTHS = { phone: { width: 375, height: 812 }, desktop: { width: 1280, height: 800 } }
 
@@ -12,7 +13,15 @@ const WIDTHS = { phone: { width: 375, height: 812 }, desktop: { width: 1280, hei
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
+const faked = new WeakSet<Page>()
+
+/** Opens the route, as a signed-in user for the app's pages. */
 async function open(page: Page, route: string) {
+  if (!faked.has(page)) {
+    faked.add(page)
+    const inApp = APP_ROUTES.includes(route)
+    await fakeApi(page, inApp ? { signedInAs: 'tal@example.com' } : {})
+  }
   await page.goto(route)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }

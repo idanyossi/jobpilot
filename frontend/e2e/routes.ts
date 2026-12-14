@@ -15,7 +15,7 @@ export const PUBLIC_ROUTES = [
 
 /**
  * The signed-in app's routes, plus an unknown path inside it. The checks fake
- * a signed-in session for these (see e2e/fake-session.ts).
+ * a signed-in session for these (see e2e/fake-api.ts).
  */
 export const APP_ROUTES = ['/app', '/app/experience', '/app/settings', '/app/no-such-page']
 

@@ -33,6 +33,9 @@ export function AppRoutes() {
         {import.meta.env.DEV && <Route path="/style-guide" element={<StyleGuidePage />} />}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
+      {/* Outside the layout, so the redirect happens before any page mounts
+          (the guard still applies at the page it leads to). */}
+      <Route path="/app" element={<Navigate to={APP_HOME} replace />} />
       {/* The signed-in app: its own header, and only for a signed-in user. */}
       <Route
         element={
@@ -41,7 +44,6 @@ export function AppRoutes() {
           </RequireSession>
         }
       >
-        <Route path="/app" element={<Navigate to={APP_HOME} replace />} />
         <Route path="/app/experience" element={<ExperiencePage />} />
         <Route path="/app/settings" element={<SettingsPage />} />
         <Route path="/app/*" element={<NotFoundPage />} />

@@ -10,6 +10,14 @@ JobPilot helps a job seeker decide which jobs to apply to, tailor their resume t
 Everything the user has given JobPilot about themselves (resume, project write-ups); the only source JobPilot may draw on when it describes the user.
 _Avoid_: Profile, background, user data
 
+**Experience document**:
+One thing the user gave JobPilot about themselves, such as a resume or a project write-up; together, the user's Experience documents make up their **Experience**.
+_Avoid_: File, upload, source
+
+**Experience line**:
+One citable unit of an **Experience document**, such as a resume bullet or a short paragraph, read together with the section it sits under; the thing a **Match reason** or **Tailored bullet** points at.
+_Avoid_: Chunk, passage, snippet
+
 ### Jobs and fit
 
 **Job posting**:

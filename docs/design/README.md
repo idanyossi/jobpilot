@@ -40,7 +40,7 @@ We chose this over the common generated-page defaults (cream and terracotta, nea
    - Content reflows at 320 px and at 200% zoom without sideways scrolling.
    - It survives forced colours: nothing relies on a background image or a borderless fill to be seen.
 6. **Direction-ready.** Layout uses CSS logical properties (`padding-inline`, `margin-block`, `inset-inline-start`, `border-inline-start`). Content is start-aligned, so a Hebrew page with `dir="rtl"` mirrors with no extra CSS. Nothing on the landing page is centred.
-7. **Private by default.** No third-party requests (fonts, icons and scripts are all served by us), no cookies, no analytics, no accessibility overlay widget.
+7. **Private by default.** No third-party requests (fonts, icons and scripts are all served by us), no analytics, no accessibility overlay widget, and one cookie only: the strictly necessary session cookie of a signed-in user (#53).
 
 ## Voice
 
@@ -384,7 +384,7 @@ Three plain statements under a single Rule divider, with no icons and no cards. 
 | Text | JobPilot asks for read-only access to find replies about your applications. It can't send, delete or change your email. |
 | h3 | Nothing invented |
 | Text | Every match reason and tailored bullet must cite your experience. If there's no line to point to, JobPilot doesn't say it. |
-| Closing line (Graphite) | This site sets no cookies and runs no analytics. |
+| Closing line (Graphite) | This site runs no analytics. Its only cookie keeps you logged in. |
 
 Every claim here must stay true. If the product changes (for example the Gmail scope), update this copy in the same PR.
 
@@ -481,7 +481,7 @@ Mobile                              Desktop
 | Group "JobPilot" | How it works · Try the demo · Sign up · Log in |
 | Group "Legal" | Privacy · Terms · Accessibility |
 | Credit | Built by / Idan Yossifov, with links "GitHub" and "LinkedIn" |
-| Bottom line (`caption`, Graphite) | No cookies, no analytics. Open source under the MIT licence. |
+| Bottom line (`caption`, Graphite) | No analytics, and only a cookie to keep you logged in. Open source under the MIT licence. |
 | Bottom link | Back to top |
 
 ## Signup and login

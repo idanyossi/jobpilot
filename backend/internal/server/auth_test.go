@@ -241,9 +241,9 @@ func expectSignedIn(t *testing.T, b *browser, email string) {
 func expectSignedOut(t *testing.T, b *browser) {
 	t.Helper()
 	r := b.whoAmI()
-	expectStatus(t, r, http.StatusUnauthorized)
-	if r.str("code") != "not_signed_in" {
-		t.Fatalf("code = %q, want not_signed_in", r.str("code"))
+	expectStatus(t, r, http.StatusOK)
+	if user, ok := r.body["user"]; !ok || user != nil {
+		t.Fatalf("want \"user\": null, got %s", r.raw)
 	}
 }
 
@@ -433,7 +433,9 @@ func TestSessionsLast30DaysWithoutUseAndRenewOnUse(t *testing.T) {
 	// 30 days without use, and it's over.
 	a.clock.Advance(30*24*time.Hour + time.Second)
 	r := b.whoAmI()
-	expectStatus(t, r, http.StatusUnauthorized)
+	if r.body["user"] != nil {
+		t.Fatalf("an expired session still signs in: %s", r.raw)
+	}
 	if c := r.sessionCookie(secureCookie); c == nil || c.MaxAge >= 0 {
 		t.Fatalf("an expired session should clear the cookie: %+v", c)
 	}

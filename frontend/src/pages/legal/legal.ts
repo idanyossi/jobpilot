@@ -20,7 +20,11 @@ export const COORDINATOR = {
 }
 
 /** When each page was last reviewed against the site, as an ISO date. */
-export const LAST_UPDATED = '2026-12-04'
+export const LAST_UPDATED = {
+  privacy: '2026-12-14',
+  terms: '2026-12-14',
+  accessibility: '2026-12-04',
+}
 
 /** The two language versions of the accessibility statement. */
 export const ACCESSIBILITY_ROUTES = { en: '/accessibility', he: '/he/accessibility' }

@@ -1,10 +1,11 @@
-import { ACCESSIBILITY_ROUTES, COORDINATOR } from './legal/legal'
+import { ACCESSIBILITY_ROUTES, COORDINATOR, LAST_UPDATED } from './legal/legal'
 import LegalPage from './legal/LegalPage'
 
 /** The English accessibility statement. The Hebrew one says the same; change them together. */
 export default function AccessibilityPage() {
   return (
     <LegalPage
+      updated={LAST_UPDATED.accessibility}
       heading="Accessibility statement"
       title="Accessibility statement – JobPilot"
       translation={{ to: ACCESSIBILITY_ROUTES.he, lang: 'he', label: 'הצהרת הנגישות בעברית' }}

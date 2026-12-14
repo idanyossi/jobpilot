@@ -151,12 +151,14 @@
   transition: clip-path var(--pen-link-draw) var(--ease-out);
 }
 
-.pen-link:is(:hover, :focus-visible, [aria-current='location']) .pen-link-text {
+.pen-link:is(:hover, :focus-visible, [aria-current='location'], [aria-current='page'])
+  .pen-link-text {
   text-decoration-color: transparent;
   transition-delay: 0s;
 }
 
-.pen-link:is(:hover, :focus-visible, [aria-current='location']) .pen-link-stroke {
+.pen-link:is(:hover, :focus-visible, [aria-current='location'], [aria-current='page'])
+  .pen-link-stroke {
   clip-path: inset(0 0 0 0);
   /* Wait for the underline to fade. */
   transition-delay: var(--duration-stagger);

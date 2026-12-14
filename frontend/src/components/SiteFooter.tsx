@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { useSession } from '../session/session'
 import { AUTHOR } from '../site'
 import Container from './Container'
 import { ArrowUpIcon } from './icons'
@@ -10,6 +11,7 @@ import TextLink from './TextLink'
  * bottom; from `md` the link groups sit beside the brand and the credit.
  */
 export default function SiteFooter() {
+  const signedIn = useSession().session.status === 'signed-in'
   return (
     // English and left to right on every page, the Hebrew one included.
     <footer lang="en" dir="ltr" className="border-t border-rule bg-desk text-small">
@@ -25,8 +27,14 @@ export default function SiteFooter() {
           <LinkGroup label="JobPilot">
             <FooterLink to="/#how-it-works">How it works</FooterLink>
             <FooterLink to="/#demo">Try the demo</FooterLink>
-            <FooterLink to="/signup">Sign up</FooterLink>
-            <FooterLink to="/login">Log in</FooterLink>
+            {signedIn ? (
+              <FooterLink to="/app">Open app</FooterLink>
+            ) : (
+              <>
+                <FooterLink to="/signup">Sign up</FooterLink>
+                <FooterLink to="/login">Log in</FooterLink>
+              </>
+            )}
           </LinkGroup>
           <LinkGroup label="Legal">
             <FooterLink to="/privacy">Privacy</FooterLink>
@@ -55,7 +63,8 @@ export default function SiteFooter() {
         </div>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 border-t border-rule pt-4">
           <p className="text-caption text-graphite">
-            No cookies, no analytics. Open source under the MIT licence.
+            No analytics, and only a cookie to keep you logged in. Open source under the MIT
+            licence.
           </p>
           <TextLink href="#top" variant="standalone">
             <ArrowUpIcon className="size-4" />

@@ -3,7 +3,6 @@ import Container from '../../components/Container'
 import Page from '../../components/Page'
 import { PenOval, PenStroke } from '../../components/PenMarks'
 import TextLink from '../../components/TextLink'
-import { LAST_UPDATED } from './legal'
 
 /** The words around the text, in each language a legal page is written in. */
 const COPY = {
@@ -26,6 +25,8 @@ type Props = {
   heading: string
   /** The document title (the browser tab text). */
   title: string
+  /** When the page last changed, as an ISO date (`LAST_UPDATED` in legal.ts). */
+  updated: string
   lang?: keyof typeof COPY
   /** A link to the same page in another language, shown under the notice. */
   translation?: { to: string; lang: keyof typeof COPY; label: string }
@@ -37,10 +38,17 @@ type Props = {
  * last-updated date and the running text (`.legal-text`, index.css). Hebrew
  * pages are right to left.
  */
-export default function LegalPage({ heading, title, lang = 'en', translation, children }: Props) {
+export default function LegalPage({
+  heading,
+  title,
+  updated,
+  lang = 'en',
+  translation,
+  children,
+}: Props) {
   const copy = COPY[lang]
   const date = new Intl.DateTimeFormat(copy.locale, { dateStyle: 'long' }).format(
-    new Date(`${LAST_UPDATED}T12:00:00`),
+    new Date(`${updated}T12:00:00`),
   )
 
   return (
@@ -61,7 +69,7 @@ export default function LegalPage({ heading, title, lang = 'en', translation, ch
         </p>
 
         <p className="mt-6 text-small text-graphite">
-          {copy.updated}: <time dateTime={LAST_UPDATED}>{date}</time>
+          {copy.updated}: <time dateTime={updated}>{date}</time>
         </p>
 
         {/* A quiet inline link, not a focal point (the author's call). */}

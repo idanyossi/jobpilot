@@ -1,10 +1,10 @@
 import { REPO_URL } from '../site'
-import { CONTACT_EMAIL, OPERATOR } from './legal/legal'
+import { CONTACT_EMAIL, LAST_UPDATED, OPERATOR } from './legal/legal'
 import LegalPage from './legal/LegalPage'
 
 export default function TermsPage() {
   return (
-    <LegalPage heading="Terms of use" title="Terms of use – JobPilot">
+    <LegalPage heading="Terms of use" title="Terms of use – JobPilot" updated={LAST_UPDATED.terms}>
       <p>These terms apply to your use of the JobPilot website. By using it, you accept them.</p>
 
       <h2>Who runs JobPilot</h2>
@@ -15,10 +15,10 @@ export default function TermsPage() {
 
       <h2>What JobPilot is today</h2>
       <p>
-        JobPilot is in development. Accounts aren’t open yet: the signup and login forms send
-        nothing, and the Match demo uses made-up sample data. Tal Arbel and the companies in the
-        demo are fictional, and any likeness to real people or companies is a coincidence. Nothing
-        on the site is career, legal or financial advice.
+        JobPilot is in development. Accounts are open to invited emails only, and the Match demo
+        uses made-up sample data. Tal Arbel and the companies in the demo are fictional, and any
+        likeness to real people or companies is a coincidence. Nothing on the site is career, legal
+        or financial advice.
       </p>
 
       <h2>Using the site</h2>

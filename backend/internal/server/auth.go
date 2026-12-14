@@ -104,7 +104,8 @@ type userJSON struct {
 }
 
 type sessionJSON struct {
-	User userJSON `json:"user"`
+	// nil (JSON null) when nobody is signed in.
+	User *userJSON `json:"user"`
 }
 
 func (a authRoutes) signup(w http.ResponseWriter, r *http.Request) {
@@ -156,7 +157,7 @@ func (a authRoutes) startSession(w http.ResponseWriter, r *http.Request, user au
 		return
 	}
 	a.setSessionCookie(w, s.Token)
-	writeJSON(w, http.StatusOK, sessionJSON{User: userJSON{Email: user.Email}})
+	writeJSON(w, http.StatusOK, sessionJSON{User: &userJSON{Email: user.Email}})
 }
 
 func (a authRoutes) logout(w http.ResponseWriter, r *http.Request) {
@@ -168,14 +169,15 @@ func (a authRoutes) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// session answers "who is signed in?". The frontend asks on every page load.
+// session answers "who is signed in?". The frontend asks on every page load,
+// so "nobody" is a normal answer (200 with "user": null), not an error.
 func (a authRoutes) session(w http.ResponseWriter, r *http.Request) {
 	user, ok := userFrom(r.Context())
 	if !ok {
-		writeError(w, http.StatusUnauthorized, "not_signed_in", msgNotSignedIn)
+		writeJSON(w, http.StatusOK, sessionJSON{})
 		return
 	}
-	writeJSON(w, http.StatusOK, sessionJSON{User: userJSON{Email: user.Email}})
+	writeJSON(w, http.StatusOK, sessionJSON{User: &userJSON{Email: user.Email}})
 }
 
 type userKey struct{}

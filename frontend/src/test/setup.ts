@@ -13,6 +13,19 @@ beforeEach(() => {
   )
 })
 
+// jsdom has <dialog> but not its methods: open and close it by its attribute,
+// as a browser would (without the focus trap, which the e2e checks cover).
+if (typeof HTMLDialogElement !== 'undefined') {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    if (!this.open) return
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
 afterEach(() => {
   cleanup()
   // Each test starts as a first-time visitor. (Tests that run in the node

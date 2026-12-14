@@ -8,7 +8,8 @@ All components use tokens only and native elements. Tap targets are at least 48 
 |---|---|
 | [Button and ButtonLink](#button-and-buttonlink) | The one main action in a view |
 | [TextLink](#textlink) | Every other link |
-| [TextField](#textfield) | One labelled input |
+| [TextButton](#textbutton) | A secondary action on the page, beside the primary button |
+| [TextField](#textfield) | One labelled input, or a textarea (`TextAreaField`) |
 | [Form and FormStatus](#form-and-formstatus) | A form that checks itself, and what it says after a submit |
 | [Surface](#surface) | A sheet of paper lying on the page |
 | [Icons](#icons) | Small inline marks next to text or in a control |
@@ -43,6 +44,10 @@ There is no secondary or outline button: add one here, with its reason, if a scr
 
 The one link without an underline is the header's "JobPilot" wordmark, which is a logo.
 
+## TextButton
+
+[`TextButton.tsx`](../../frontend/src/components/TextButton.tsx) (#58). A `<button>` that looks and moves like a standalone `TextLink`: for a secondary action on this page, beside the primary `Button`, such as "Delete" on a document or "Keep it" in the delete dialog. It's the answer to "there is no secondary button": a second action reads as a link-weight choice, not a second button. Its `type` is `button` unless you say `submit`. 48 px tall to tap.
+
 ## TextField
 
 [`TextField.tsx`](../../frontend/src/components/TextField.tsx). A visible `<label>`, an optional hint, a native `<input>` and an optional error, in that order.
@@ -52,6 +57,8 @@ The one link without an underline is the header's "JobPilot" wordmark, which is 
 - **`hint`**: what the field accepts, in Graphite `caption`, before the reader types.
 - **`error`**: what's wrong and how to fix it, as a reviewer's note under the field: Alegreya italic `experience` in Error, turned −1°, after a `PenAlert` whose ring draws itself once. It sets `aria-invalid`; the box itself doesn't change.
 - **Association:** the hint and the error are the input's `aria-describedby`. The error isn't a live region by itself; the form announces it (below).
+- **`TextAreaField`** (#58) is the same field around a `<textarea>`, at least 128 px tall and resizable; pass `rows`. A `type="file"` TextField gets a "Choose file" button drawn like the radio choices (Rule border on Paper).
+- **`FieldError`** is the red-pen note on its own, for an error under something that isn't a TextField, such as a `<fieldset>` of radios.
 
 ## Form and FormStatus
 

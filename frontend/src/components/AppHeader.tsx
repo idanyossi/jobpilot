@@ -43,7 +43,8 @@ export default function AppHeader() {
               key={to}
               to={to}
               variant="standalone"
-              aria-current={pathname === to ? 'page' : undefined}
+              // A document's pages belong to Experience too.
+              aria-current={pathname === to || pathname.startsWith(`${to}/`) ? 'page' : undefined}
             >
               {label}
             </TextLink>

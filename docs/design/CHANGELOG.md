@@ -2,6 +2,16 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-14: Experience pages (ticket #58)
+
+The first pages of the signed-in app with real content. No colour or token value changed. Details in [README.md](README.md#experience-pages).
+
+- **Experience pages:** the list of Experience documents (with its empty state), a document's lines under their headings on a sheet, the add and replace form, and a delete confirmation in a native `<dialog>`.
+- **`TextButton`:** a secondary action drawn as a standalone link ("Delete", "Keep it"), since there is still no secondary button style.
+- **`TextAreaField` and `FieldError`:** the field shell now also wraps a textarea, and its red-pen note can stand alone under a fieldset. File inputs get a styled "Choose file" button.
+- **Waiting mark:** a small dashed Graphite circle before each line not yet processed, with a legend. Not yellow: the Highlighter still means cited.
+- **App header:** "Experience" stays marked on a document's own pages.
+
 ## 2026-12-14: accounts and the app shell (ticket #53)
 
 The signup and login forms now talk to the API, and the signed-in app has its own header. No colour or token value changed.

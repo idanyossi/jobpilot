@@ -17,7 +17,16 @@ export const PUBLIC_ROUTES = [
  * The signed-in app's routes, plus an unknown path inside it. The checks fake
  * a signed-in session for these (see e2e/fake-api.ts).
  */
-export const APP_ROUTES = ['/app', '/app/experience', '/app/settings', '/app/no-such-page']
+export const APP_ROUTES = [
+  '/app',
+  '/app/experience',
+  '/app/experience/new',
+  // A document's pages; the fake API (./fake-api.ts) has document 1.
+  '/app/experience/1',
+  '/app/experience/1/replace',
+  '/app/settings',
+  '/app/no-such-page',
+]
 
 /** Routes that exist only on the dev server, never in the production build. */
 export const DEV_ROUTES = ['/style-guide']

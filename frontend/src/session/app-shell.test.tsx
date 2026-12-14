@@ -40,7 +40,7 @@ test('/app opens the Experience page, with the app’s own header', async () => 
   expect(await screen.findByRole('heading', { level: 1, name: 'Experience' })).toBeVisible()
   expect(window.location.pathname).toBe('/app/experience')
   expect(document.title).toBe('Experience – JobPilot')
-  expect(screen.getByRole('main')).toHaveTextContent(`You’re logged in as ${EMAIL}.`)
+  expect(await screen.findByRole('heading', { level: 2, name: 'No experience yet' })).toBeVisible()
 
   expect(banner().getByRole('link', { name: 'JobPilot' })).toHaveAttribute(
     'href',

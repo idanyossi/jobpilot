@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/config"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
@@ -47,9 +48,31 @@ func run(log *slog.Logger) error {
 		log.Info("migrations applied", "files", applied)
 	}
 
+	accounts, err := auth.NewService(pool, auth.Options{SignupAllowlist: cfg.SignupAllowlist})
+	if err != nil {
+		return err
+	}
+	if len(cfg.SignupAllowlist) == 0 {
+		log.Warn("JOBPILOT_SIGNUP_ALLOWLIST is empty: nobody can sign up")
+	}
+	if !cfg.CookieSecure {
+		log.Warn("JOBPILOT_COOKIE_SECURE is false: the session cookie can travel over plain http; use this only for local development")
+	}
+
+	handler, err := server.New(server.Deps{
+		DB:           pool,
+		Auth:         accounts,
+		Logger:       log,
+		CORSOrigins:  cfg.CORSOrigins,
+		CookieSecure: cfg.CookieSecure,
+	})
+	if err != nil {
+		return err
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           server.New(server.Deps{DB: pool, Logger: log, CORSOrigins: cfg.CORSOrigins}),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

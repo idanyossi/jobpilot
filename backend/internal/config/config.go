@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -15,6 +16,13 @@ type Config struct {
 	DatabaseURL string // postgres://...
 	MasterKey   []byte // 32 bytes, used to encrypt user secrets
 	CORSOrigins []string
+
+	// SignupAllowlist holds the only emails that may create an account,
+	// lowercased. Signup stays invite-only until the deploy milestone.
+	SignupAllowlist []string
+	// CookieSecure sets the Secure flag on the session cookie. It is on unless
+	// turned off for plain-http local development.
+	CookieSecure bool
 }
 
 // Load reads configuration from the environment and validates it.
@@ -28,12 +36,22 @@ func Load() (Config, error) {
 	}
 
 	cfg := Config{
-		Addr:        getenv("JOBPILOT_ADDR", ":8080"),
-		DatabaseURL: os.Getenv("DATABASE_URL"),
-		CORSOrigins: splitCSV(getenv("JOBPILOT_CORS_ORIGINS", "http://localhost:5173")),
+		Addr:            getenv("JOBPILOT_ADDR", ":8080"),
+		DatabaseURL:     os.Getenv("DATABASE_URL"),
+		CORSOrigins:     splitCSV(getenv("JOBPILOT_CORS_ORIGINS", "http://localhost:5173")),
+		SignupAllowlist: splitCSV(strings.ToLower(os.Getenv("JOBPILOT_SIGNUP_ALLOWLIST"))),
+		CookieSecure:    true,
 	}
 
 	var errs []error
+	if raw := os.Getenv("JOBPILOT_COOKIE_SECURE"); raw != "" {
+		secure, err := strconv.ParseBool(raw)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("JOBPILOT_COOKIE_SECURE must be true or false, got %q", raw))
+		}
+		// A value that doesn't parse leaves the cookie Secure (fail closed).
+		cfg.CookieSecure = secure || err != nil
+	}
 	if cfg.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
 	}

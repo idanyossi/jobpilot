@@ -21,13 +21,24 @@ type Pinger interface {
 
 // Deps are the server's dependencies.
 type Deps struct {
-	DB          Pinger
-	Logger      *slog.Logger
+	DB     Pinger
+	Auth   Authenticator
+	Logger *slog.Logger
+	// CORSOrigins may call the API from another origin. They are also
+	// trusted by the CSRF check.
 	CORSOrigins []string
+	// CookieSecure sets Secure on the session cookie; off only for local http.
+	CookieSecure bool
 }
 
-// New builds the HTTP handler.
-func New(d Deps) http.Handler {
+// New builds the HTTP handler. It fails only on a malformed CORS origin.
+func New(d Deps) (http.Handler, error) {
+	csrf, err := sameOrigin(d.CORSOrigins)
+	if err != nil {
+		return nil, err
+	}
+	accounts := authRoutes{auth: d.Auth, log: d.Logger, secure: d.CookieSecure}
+
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(requestLogger(d.Logger))
@@ -42,9 +53,25 @@ func New(d Deps) http.Handler {
 	}))
 
 	r.Route("/api", func(r chi.Router) {
+		// Answers carry who is signed in, so no cache may keep them.
+		r.Use(middleware.NoCache)
+		r.Use(csrf)
 		r.Get("/health", healthHandler(d.DB))
+
+		r.Group(func(r chi.Router) {
+			r.Use(accounts.loadSession)
+			r.Post("/auth/signup", accounts.signup)
+			r.Post("/auth/login", accounts.login)
+			r.Post("/auth/logout", accounts.logout)
+			r.Get("/auth/session", accounts.session)
+
+			// Routes for signed-in users only; later tickets add theirs here.
+			r.Group(func(r chi.Router) {
+				r.Use(requireUser)
+			})
+		})
 	})
-	return r
+	return r, nil
 }
 
 func healthHandler(db Pinger) http.HandlerFunc {

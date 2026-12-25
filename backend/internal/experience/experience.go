@@ -169,7 +169,7 @@ func (s *Store) Create(ctx context.Context, userID int64, draft Draft) (Document
 			RETURNING id`, userID, d.Kind, d.Title, d.Text).Scan(&id); err != nil {
 			return err
 		}
-		return insertLines(ctx, tx, userID, id, lines)
+		return insertLines(ctx, tx, userID, id, lines, nil)
 	})
 	if err != nil {
 		return Document{}, err
@@ -178,9 +178,22 @@ func (s *Store) Create(ctx context.Context, userID int64, draft Draft) (Document
 	return s.Get(ctx, userID, id)
 }
 
-// Replace swaps a document's title, kind and text for new ones. Its old lines
-// are deleted and the new text's lines take their place, waiting to be
-// processed. The document keeps its ID and the date it was added.
+// Replace swaps a document's title, kind and text for new ones. A line of the
+// new text whose section and text are exactly those of a line already stored
+// is that line: it keeps its ID, vector, model and status, and moves to its new
+// position. Only the other new lines are stored, waiting to be processed, and
+// old lines that nothing matches are deleted. The document keeps its ID and
+// the date it was added.
+//
+// Repeated identical lines are matched one to one, in order: the first in the
+// new text takes the first stored, and so on. A kept line that had failed is
+// queued again, because the user is trying again.
+//
+// A kept line stays as it is even while a Worker holds it: its text hasn't
+// changed, so the vector the Worker stores is still right. A deleted or
+// changed line is gone, or a new row, so the Worker's claim finds nothing to
+// settle. The document row is locked first, as settle (queue.go) expects, so
+// the two take turns and can't deadlock.
 func (s *Store) Replace(ctx context.Context, userID, id int64, draft Draft) (Document, error) {
 	d, lines, err := draft.clean()
 	if err != nil {
@@ -197,10 +210,74 @@ func (s *Store) Replace(ctx context.Context, userID, id int64, draft Draft) (Doc
 		if tag.RowsAffected() == 0 {
 			return ErrNotFound
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM experience_lines WHERE document_id = $1`, id); err != nil {
+
+		rows, err := tx.Query(ctx, `
+			SELECT id, section, text FROM experience_lines
+			WHERE document_id = $1 ORDER BY position`, id)
+		if err != nil {
 			return err
 		}
-		return insertLines(ctx, tx, userID, id, lines)
+		type key struct{ section, text string }
+		var oldIDs []int64
+		byKey := map[key][]int64{} // stored IDs per content, in position order
+		for rows.Next() {
+			var lineID int64
+			var k key
+			if err := rows.Scan(&lineID, &k.section, &k.text); err != nil {
+				return err
+			}
+			oldIDs = append(oldIDs, lineID)
+			byKey[k] = append(byKey[k], lineID)
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+
+		// Match each new line to the first unused stored line with the same
+		// section and text.
+		var keptIDs []int64
+		var keptPositions []int32
+		var fresh []Line
+		var freshPositions []int32
+		kept := map[int64]bool{}
+		for i, l := range lines {
+			k := key{l.Section, l.Text}
+			if ids := byKey[k]; len(ids) > 0 {
+				byKey[k] = ids[1:]
+				kept[ids[0]] = true
+				keptIDs = append(keptIDs, ids[0])
+				keptPositions = append(keptPositions, int32(i)) // #nosec G115 -- at most MaxTextBytes lines
+				continue
+			}
+			fresh = append(fresh, l)
+			freshPositions = append(freshPositions, int32(i)) // #nosec G115 -- at most MaxTextBytes lines
+		}
+		var gone []int64
+		for _, lineID := range oldIDs {
+			if !kept[lineID] {
+				gone = append(gone, lineID)
+			}
+		}
+
+		// (document_id, position) is unique and not deferrable, so lines
+		// can't swap places directly: delete what goes, park the rest at
+		// negative positions, then put them where they belong.
+		if _, err := tx.Exec(ctx, `DELETE FROM experience_lines WHERE id = ANY($1::bigint[])`, gone); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE experience_lines SET position = -position - 1 WHERE document_id = $1`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE experience_lines l
+			SET position = moved.position,
+				status = CASE WHEN l.status = 'failed' THEN 'pending' ELSE l.status END,
+				failure = CASE WHEN l.status = 'failed' THEN NULL ELSE l.failure END
+			FROM unnest($1::bigint[], $2::int[]) AS moved(id, position)
+			WHERE l.id = moved.id`, keptIDs, keptPositions); err != nil {
+			return err
+		}
+		return insertLines(ctx, tx, userID, id, fresh, freshPositions)
 	})
 	if err != nil {
 		return Document{}, err
@@ -209,14 +286,22 @@ func (s *Store) Replace(ctx context.Context, userID, id int64, draft Draft) (Doc
 	return s.Get(ctx, userID, id)
 }
 
-// insertLines stores lines in one statement: unnest turns the three arrays
-// into rows, one per line, so 40 lines are one round trip, not 40.
-func insertLines(ctx context.Context, tx pgx.Tx, userID, docID int64, lines []Line) error {
-	positions := make([]int32, len(lines))
+// insertLines stores lines in one statement: unnest turns the arrays into
+// rows, one per line, so 40 lines are one round trip, not 40. positions says
+// where each goes; nil means 0, 1, 2 … in order.
+func insertLines(ctx context.Context, tx pgx.Tx, userID, docID int64, lines []Line, positions []int32) error {
+	if len(lines) == 0 {
+		return nil
+	}
+	if positions == nil {
+		positions = make([]int32, len(lines))
+		for i := range lines {
+			positions[i] = int32(i) // #nosec G115 -- at most MaxTextBytes lines
+		}
+	}
 	sections := make([]string, len(lines))
 	texts := make([]string, len(lines))
 	for i, l := range lines {
-		positions[i] = int32(i) // #nosec G115 -- at most MaxTextBytes lines
 		sections[i] = l.Section
 		texts[i] = l.Text
 	}

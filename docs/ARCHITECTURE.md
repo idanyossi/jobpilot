@@ -62,7 +62,7 @@ The last two steps run in the background (#59). The queue is the `experience_lin
 
 **One bad line:** when the embedder blames a text (too long, or no usable vector came back), the worker embeds that batch's lines again one by one, and only the bad line fails. Other failures, such as Ollama not running, fail the batch at once with a reason that says what to do.
 
-A crashed worker's lines become claimable when the deadline passes; a worker that is shut down gives its lines back at once. Failed lines wait for the user to press "Process again" (`POST /api/experience/documents/{id}/retry`). Adding, replacing or retrying wakes the worker; it also looks every 30 seconds. `Worker.Drain` processes everything waiting and returns; the loop and the tests both use it.
+A crashed worker's lines become claimable when the deadline passes; a worker that is shut down gives its lines back at once. Failed lines wait for the user to press "Process again" (`POST /api/experience/documents/{id}/retry`). Replacing a document keeps every line whose section and text are unchanged (same ID, vector, model and status; repeated identical lines are matched one to one, in order), queues the new and changed lines, and queues kept lines that had failed again. It takes the document lock first, like `settle`, so a worker holding a kept line still stores a right vector and the two cannot deadlock. Adding, replacing or retrying wakes the worker; it also looks every 30 seconds. `Worker.Drain` processes everything waiting and returns; the loop and the tests both use it.
 
 ### 2. Experience search
 `POST /api/experience/search` (#60) embeds the query with the instance's model and returns the user's 10 nearest Experience lines by cosine distance. Job match will retrieve lines the same way.

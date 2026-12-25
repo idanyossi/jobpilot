@@ -15,7 +15,7 @@ One thing the user gave JobPilot about themselves, such as a resume or a project
 _Avoid_: File, upload, source
 
 **Experience line**:
-One citable unit of an **Experience document**, such as a resume bullet or a short paragraph, read together with the section it sits under; the thing a **Match reason** or **Tailored bullet** points at.
+One citable unit of an **Experience document**, such as a resume bullet or a short paragraph, read together with the section it sits under; the thing a **Match reason** or **Tailored bullet** points at. Its ID survives a replace of the document when its text and section are unchanged, so a citation stays valid.
 _Avoid_: Chunk, passage, snippet
 
 ### Jobs and fit

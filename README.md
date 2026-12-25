@@ -11,13 +11,13 @@ A job-search copilot. JobPilot reads your resume and the job postings you save, 
 - **Backend:** Go 1.27, chi, pgx
 - **Database:** Postgres 17 + pgvector (relational data and embeddings in one place)
 - **Frontend:** React 19 + TypeScript + Vite
-- **AI:** retrieval-augmented generation over your own documents, with your own API key (encrypted at rest with AES-256-GCM)
+- **AI:** search by meaning over your own documents, with a free local model through [Ollama](https://ollama.com) by default, or OpenAI on your own API key (encrypted at rest with AES-256-GCM)
 
 Architecture and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Run locally
 
-Prerequisites: Go 1.27+, Node 22.22+, Docker, [go-task](#install-go-task-once).
+Prerequisites: Go 1.27+, Node 22.22+, Docker, [go-task](#install-go-task-once), and [Ollama with its model](#install-ollama-and-the-model) (or [run without it](#run-without-ollama)).
 
 ```bash
 # 1. One-time setup: git hooks, frontend and root dependencies, Playwright browsers, Go tools
@@ -46,16 +46,36 @@ An instance embeds every Experience line with exactly one model (see [ADR-0003](
 
 | Value | Model | Notes |
 | --- | --- | --- |
-| `fake` (default for now) | none: hash vectors with no meaning | no key, nothing leaves the server |
-| `openai` | OpenAI `text-embedding-3-small`, asked for 1536 numbers | each user's lines and searches go to OpenAI on **their own** key |
+| `ollama` (default) | `qwen3-embedding:0.6b`, on your own machine | free, no key; lines and searches stay on the machine that runs JobPilot |
+| `openai` | OpenAI `text-embedding-3-small`, asked for 1024 numbers | each user's lines and searches go to OpenAI on **their own** key |
+| `fake` | none: hash vectors with no meaning | for tests and CI; search finds only a line's exact text |
 
 An unknown value stops the server at startup and lists the valid ones.
+
+### Install Ollama and the model
+
+1. Install Ollama 0.40 or later: `winget install Ollama.Ollama` on Windows, or see [ollama.com/download](https://ollama.com/download). It starts by itself and listens on `127.0.0.1:11434`, which only programs on your computer can reach.
+2. Download the model (639 MB, Apache 2.0 licence):
+
+   ```bash
+   ollama pull qwen3-embedding:0.6b
+   ```
+
+That's all: JobPilot loads the model when it first needs it. It takes about 1 GB of memory (the graphics card's, if you have a suitable one) and is unloaded after five idle minutes. Loading it again takes a few seconds; the very first time after installing can take over a minute.
+
+If Ollama isn't running or the model isn't downloaded, lines are marked failed with a reason that says what to do. Fix it, then press **Process again**; lines aren't retried by themselves.
+
+`JOBPILOT_OLLAMA_URL` changes the address. An API running in Docker needs `http://host.docker.internal:11434` to reach Ollama on the same computer. If you point it at another computer, your lines and searches go there, over plain HTTP unless the address says `https`.
+
+### Run without Ollama
+
+Set `JOBPILOT_EMBEDDER=fake` in `.env`. Everything works except the meaning in search. Tests, CI and the full-stack browser suite never need Ollama.
 
 ### Switch an instance to OpenAI
 
 1. Set `JOBPILOT_EMBEDDER=openai` in `.env` and restart the API.
 2. Each user saves their OpenAI key in **Settings → Your AI key**. The key may be a restricted one: it needs the **Model capabilities** permission (to create embeddings); the **List models** permission is optional.
-3. Lines made by the previous model keep their old vectors, which can't be compared with OpenAI's, so search ignores them until they are embedded again. The re-embed command (ticket #62) does that; run it after switching. Lines added after the switch embed with OpenAI at once.
+3. Lines embedded by the previous model keep their old vectors, which can't be compared with OpenAI's, so search ignores them until they are embedded again. The re-embed command (ticket #62) does that; run it after switching. Lines added after the switch embed with OpenAI at once.
 
 A user with no key, or whose key OpenAI refuses or has no credit left, sees their lines marked failed with the reason (and a pointer to Settings where it helps); **Retry** queues them again. Tests never call OpenAI: they use a fake server.
 
@@ -107,7 +127,7 @@ task docker:smoke    # run the image and require /api/health to answer ok
 Run them from the repo root (or any folder inside it). The frontend and e2e tasks run `npm ci` in `frontend/` first when needed.
 
 - **Database tests** need `DATABASE_URL` in the environment (the tasks don't read `.env`). Without it they are skipped locally, but fail in CI (where `CI` is set).
-- **Full-stack e2e:** `e2e:fullstack` starts its own Postgres container, the Go API (fake embedder, test signup allowlist) and Vite on free ports, and removes what it started. It needs Docker, Go and Node, and no database of yours. Pin a port with `E2E_WEB_PORT`, `E2E_API_PORT` or `E2E_DB_PORT`. Tests live in `frontend/e2e-fullstack/`; each signs up its own account (`accounts.ts`).
+- **Full-stack e2e:** `e2e:fullstack` starts its own Postgres container, the Go API (`JOBPILOT_EMBEDDER=fake`, test signup allowlist) and Vite on free ports, and removes what it started. It needs Docker, Go and Node, and no database of yours. Pin a port with `E2E_WEB_PORT`, `E2E_API_PORT` or `E2E_DB_PORT`. Tests live in `frontend/e2e-fullstack/`; each signs up its own account (`accounts.ts`).
 - **Race detector:** in CI, `backend:test` also enables Go's race detector. It is off locally because it needs cgo and a C compiler.
 - **Docker:** the `docker` tasks, and so `task ci`, need a running Docker daemon. `docker:smoke` also needs a database: by default the one from `docker compose up -d`, or set `SMOKE_DATABASE_URL`.
 
@@ -134,7 +154,7 @@ backend/
   internal/config/      env config + .env loader
   internal/db/          pgx pool, embedded SQL migrations
   internal/experience/  Experience documents and lines, the embedding queue and its worker
-  internal/rag/         chunking, embedder interface (rag/openai: embeddings on the user's own key)
+  internal/rag/         chunking, embedder interface (rag/ollama: the local model; rag/openai: the user's own key)
   internal/embedders/   picks the instance's embedder from JOBPILOT_EMBEDDER
   internal/secrets/     AES-GCM encryption for user API keys / OAuth tokens
   internal/server/      router, middleware, handlers

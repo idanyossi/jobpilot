@@ -38,6 +38,9 @@ var (
 	ErrUnknownProvider = errors.New("aikey: unknown provider")
 	// ErrNoKey means the user has not saved a key.
 	ErrNoKey = errors.New("aikey: no key saved")
+	// ErrUnreadable means a key is saved but can't be decrypted, such as after
+	// JOBPILOT_MASTER_KEY changed: only a new key helps.
+	ErrUnreadable = errors.New("aikey: the saved key can't be decrypted")
 )
 
 // Verifier makes one test call to a provider that costs nothing. Tests fake it.
@@ -151,6 +154,9 @@ func (s *Store) Remove(ctx context.Context, userID int64) error {
 // Key returns the user's decrypted key and its provider, for server code that
 // calls the provider for them (such as embedding their Experience lines). It is
 // not exposed over HTTP. The caller must not log, store or return the key.
+//
+// It returns ErrNoKey or ErrUnreadable when the user has to save a key; any
+// other error says nothing about the key.
 func (s *Store) Key(ctx context.Context, userID int64) (string, Provider, error) {
 	var sealed []byte
 	var provider *string
@@ -164,7 +170,7 @@ func (s *Store) Key(ctx context.Context, userID int64) (string, Provider, error)
 	}
 	plain, err := s.box.Open(sealed, additionalData(userID))
 	if err != nil {
-		return "", "", err
+		return "", "", ErrUnreadable
 	}
 	return string(plain), Provider(*provider), nil
 }

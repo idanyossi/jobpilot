@@ -24,7 +24,7 @@ func TestTheDefaultIsKnown(t *testing.T) {
 
 func TestAnUnknownNameSaysWhatIsKnown(t *testing.T) {
 	_, err := embedders.New("opnai", embedders.Deps{})
-	if err == nil || !strings.Contains(err.Error(), `"opnai"`) || !strings.Contains(err.Error(), "fake, openai") {
+	if err == nil || !strings.Contains(err.Error(), `"opnai"`) || !strings.Contains(err.Error(), "ollama, openai, fake") {
 		t.Fatalf("err = %v", err)
 	}
 }

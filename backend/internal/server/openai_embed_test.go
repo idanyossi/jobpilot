@@ -45,7 +45,7 @@ func newFakeOpenAI(t *testing.T) *fakeOpenAI {
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		data := make([]map[string]any, len(in.Input))
 		for i, text := range in.Input {
-			v, _ := rag.FakeEmbedder{}.Embed(r.Context(), 0, []string{text})
+			v, _ := rag.FakeEmbedder{}.Embed(r.Context(), 0, rag.Line, []string{text})
 			data[len(in.Input)-1-i] = map[string]any{"index": i, "embedding": v[0]} // reversed on purpose
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})

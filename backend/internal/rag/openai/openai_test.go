@@ -54,7 +54,7 @@ func serve(t *testing.T, h http.HandlerFunc) *httptest.Server {
 func embedWith(t *testing.T, k *keys, srv *httptest.Server, texts ...string) ([][]float32, error) {
 	t.Helper()
 	e := openai.New(k, openai.Options{BaseURL: srv.URL, Timeout: time.Second})
-	return e.Embed(t.Context(), 7, texts)
+	return e.Embed(t.Context(), 7, rag.Line, texts)
 }
 
 func reasonOf(t *testing.T, err error) string {
@@ -175,6 +175,37 @@ func TestNoKeyPointsToSettingsWithoutCallingOpenAI(t *testing.T) {
 	}
 }
 
+// Only a key that can't be decrypted asks for a new one. A database that
+// failed says nothing about the key.
+func TestFailingToReadTheKeyBlamesTheKeyOnlyWhenItIsTheKey(t *testing.T) {
+	srv := serve(t, func(http.ResponseWriter, *http.Request) { t.Error("OpenAI was called") })
+
+	_, err := embedWith(t, &keys{err: aikey.ErrUnreadable}, srv, "a")
+	if r := reasonOf(t, err); !strings.Contains(r, "Settings") || strings.Contains(r, "refused") {
+		t.Errorf("undecryptable: reason = %q", r)
+	}
+
+	down := errors.New("aikey: read: connection refused")
+	_, err = embedWith(t, &keys{err: down}, srv, "a")
+	if r := reasonOf(t, err); strings.Contains(r, "Settings") || strings.Contains(r, "refused") || !strings.Contains(r, "Try again") {
+		t.Errorf("database down: reason = %q", r)
+	}
+	if !errors.Is(err, down) {
+		t.Errorf("the cause isn't logged: %v", err)
+	}
+}
+
+func TestOnlyATextOpenAIRejectsIsBlamedOnTheText(t *testing.T) {
+	for status, want := range map[int]bool{400: true, 401: false, 429: false, 500: false} {
+		srv := serve(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) })
+		_, err := embedWith(t, haveKey(), srv, "a")
+		var f *rag.Failure
+		if !errors.As(err, &f) || f.BadText != want {
+			t.Errorf("status %d: %+v, want bad text %v", status, f, want)
+		}
+	}
+}
+
 func TestRedirectsAreNotFollowed(t *testing.T) {
 	var elsewhere atomic.Int32
 	other := serve(t, func(http.ResponseWriter, *http.Request) { elsewhere.Add(1) })
@@ -194,7 +225,7 @@ func TestASlowAnswerTimesOut(t *testing.T) {
 	t.Cleanup(func() { close(release) })
 	e := openai.New(haveKey(), openai.Options{BaseURL: srv.URL, Timeout: 50 * time.Millisecond})
 	start := time.Now()
-	_, err := e.Embed(t.Context(), 1, []string{"a"})
+	_, err := e.Embed(t.Context(), 1, rag.Line, []string{"a"})
 	if !strings.Contains(reasonOf(t, err), "busy or can’t be reached") || time.Since(start) > 2*time.Second {
 		t.Fatalf("err %v after %v", err, time.Since(start))
 	}
@@ -245,7 +276,7 @@ func TestNeitherTheKeyNorTheTextReachesAnError(t *testing.T) {
 		}
 	}
 	e := openai.New(haveKey(), openai.Options{Client: leaky, BaseURL: "http://openai.invalid", Timeout: time.Second})
-	_, err := e.Embed(t.Context(), 1, []string{secretText})
+	_, err := e.Embed(t.Context(), 1, rag.Line, []string{secretText})
 	check("transport", err)
 	for _, status := range []int{400, 401, 403, 404, 429, 500} {
 		_, err := embedWith(t, haveKey(), serve(t, echo(status)), secretText)

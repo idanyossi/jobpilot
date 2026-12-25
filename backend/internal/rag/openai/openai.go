@@ -32,10 +32,12 @@ const (
 	maxErrorBody = 8 << 10
 )
 
-// What the user reads. The first two send them to Settings.
+// What the user reads. The first three send them to Settings.
 const (
 	reasonNoKey    = "No OpenAI key is saved. Add one in Settings, under Your AI key, then try again."
 	reasonRefused  = "OpenAI refused your key. Replace it in Settings, under Your AI key, then try again."
+	reasonBadKey   = "Your saved OpenAI key can’t be read any more. Save it again in Settings, under Your AI key, then try again."
+	reasonLookup   = "JobPilot couldn’t look up your OpenAI key just now. Try again in a few minutes."
 	reasonQuota    = "Your OpenAI account has no credit or spending limit left. Fix that in your OpenAI billing settings, then try again."
 	reasonBusy     = "OpenAI is busy or can’t be reached right now. Try again in a few minutes."
 	reasonNoModel  = "Your OpenAI key isn’t allowed to use the " + Model + " model. Allow it in OpenAI, or replace the key in Settings, under Your AI key."
@@ -105,8 +107,9 @@ type errorBody struct {
 	} `json:"error"`
 }
 
-// Embed implements rag.Embedder with the key of userID.
-func (e *Embedder) Embed(ctx context.Context, userID int64, texts []string) ([][]float32, error) {
+// Embed implements rag.Embedder with the key of userID. The model treats
+// lines and searches alike, so it ignores the purpose.
+func (e *Embedder) Embed(ctx context.Context, userID int64, _ rag.Purpose, texts []string) ([][]float32, error) {
 	if len(texts) == 0 {
 		return nil, nil
 	}
@@ -114,10 +117,12 @@ func (e *Embedder) Embed(ctx context.Context, userID int64, texts []string) ([][
 	switch {
 	case errors.Is(err, aikey.ErrNoKey):
 		return nil, &rag.Failure{Reason: reasonNoKey, Err: aikey.ErrNoKey}
+	case errors.Is(err, aikey.ErrUnreadable):
+		return nil, &rag.Failure{Reason: reasonBadKey, Err: aikey.ErrUnreadable}
 	case err != nil:
-		// A key that can't be read says nothing the user can act on. The
-		// error is the store's own, which never holds the key.
-		return nil, &rag.Failure{Reason: reasonRefused, Err: errors.New("openai: the saved key could not be read")}
+		// The database failed, which says nothing about the key. The error is
+		// the store's own, which never holds the key.
+		return nil, &rag.Failure{Reason: reasonLookup, Err: fmt.Errorf("openai: looking up the key: %w", err)}
 	case provider != aikey.OpenAI:
 		return nil, &rag.Failure{Reason: reasonNoKey, Err: errors.New("openai: the saved key is for another provider")}
 	}
@@ -156,7 +161,7 @@ func failureFor(resp *http.Response) error {
 	var eb errorBody
 	_ = json.NewDecoder(io.LimitReader(resp.Body, maxErrorBody)).Decode(&eb) // best effort
 	cause := fmt.Errorf("openai: status %d", resp.StatusCode)
-	reason := reasonBusy
+	reason, badText := reasonBusy, false
 	switch resp.StatusCode {
 	case http.StatusUnauthorized, http.StatusForbidden:
 		reason = reasonRefused
@@ -170,9 +175,9 @@ func failureFor(resp *http.Response) error {
 			reason = reasonQuota
 		}
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
-		reason = reasonRejected
+		reason, badText = reasonRejected, true
 	}
-	return &rag.Failure{Reason: reason, Err: cause}
+	return &rag.Failure{Reason: reason, Err: cause, BadText: badText}
 }
 
 // isQuota reports an answer that says the account has run out of credit or hit

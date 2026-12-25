@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -22,6 +23,9 @@ type Config struct {
 	// names exist is up to internal/embedders, which stops startup on an
 	// unknown one.
 	Embedder string
+	// OllamaURL is where Ollama listens, for the "ollama" embedder. Every
+	// line and search goes there, so it should be this machine.
+	OllamaURL string
 
 	// SignupAllowlist holds the only emails that may create an account,
 	// lowercased. Signup stays invite-only until the deploy milestone.
@@ -55,7 +59,8 @@ func Load() (Config, error) {
 		CORSOrigins:     splitCSV(getenv("JOBPILOT_CORS_ORIGINS", "http://localhost:5173")),
 		SignupAllowlist: splitCSV(strings.ToLower(os.Getenv("JOBPILOT_SIGNUP_ALLOWLIST"))),
 		CookieSecure:    true,
-		Embedder:        strings.ToLower(strings.TrimSpace(getenv("JOBPILOT_EMBEDDER", "fake"))),
+		Embedder:        strings.ToLower(strings.TrimSpace(getenv("JOBPILOT_EMBEDDER", "ollama"))),
+		OllamaURL:       strings.TrimSpace(getenv("JOBPILOT_OLLAMA_URL", "http://127.0.0.1:11434")),
 	}
 
 	var errs []error
@@ -94,6 +99,10 @@ func Load() (Config, error) {
 	}
 	if cfg.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
+	}
+
+	if u, err := url.Parse(cfg.OllamaURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		errs = append(errs, errors.New("JOBPILOT_OLLAMA_URL must be an address like http://127.0.0.1:11434"))
 	}
 
 	rawKey := os.Getenv("JOBPILOT_MASTER_KEY")

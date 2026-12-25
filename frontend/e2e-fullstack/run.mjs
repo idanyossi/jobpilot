@@ -104,6 +104,8 @@ async function main() {
       JOBPILOT_ADDR: `127.0.0.1:${apiPort}`,
       JOBPILOT_MASTER_KEY: Buffer.alloc(32, 'e').toString('base64'),
       JOBPILOT_SIGNUP_ALLOWLIST: allowlist.join(','),
+      // No Ollama and no AI key: vectors without meaning, made in the API.
+      JOBPILOT_EMBEDDER: 'fake',
       // The test browser talks plain http to Vite.
       JOBPILOT_COOKIE_SECURE: 'false',
       // Every test signs up and logs in from this one machine, so the strict

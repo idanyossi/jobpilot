@@ -30,10 +30,13 @@ type embedder struct {
 	before func(ctx context.Context) error
 	// answer replaces the fake vectors, when set.
 	answer func(texts []string) [][]float32
+	// refuse is a text the model can't take: a call with it fails whole.
+	refuse string
 
-	mu    sync.Mutex
-	texts []string
-	users []int64 // one per call
+	mu       sync.Mutex
+	texts    []string
+	users    []int64       // one per call
+	purposes []rag.Purpose // one per call
 }
 
 func (e *embedder) Model() string {
@@ -43,20 +46,24 @@ func (e *embedder) Model() string {
 	return e.model
 }
 
-func (e *embedder) Embed(ctx context.Context, userID int64, texts []string) ([][]float32, error) {
+func (e *embedder) Embed(ctx context.Context, userID int64, purpose rag.Purpose, texts []string) ([][]float32, error) {
 	e.mu.Lock()
 	e.texts = append(e.texts, texts...)
 	e.users = append(e.users, userID)
+	e.purposes = append(e.purposes, purpose)
 	e.mu.Unlock()
 	if e.before != nil {
 		if err := e.before(ctx); err != nil {
 			return nil, err
 		}
 	}
+	if e.refuse != "" && slices.ContainsFunc(texts, func(s string) bool { return strings.Contains(s, e.refuse) }) {
+		return nil, &rag.Failure{Reason: "This line is too long.", Err: errors.New("status 400"), BadText: true}
+	}
 	if e.answer != nil {
 		return e.answer(texts), nil
 	}
-	return rag.FakeEmbedder{}.Embed(ctx, userID, texts)
+	return rag.FakeEmbedder{}.Embed(ctx, userID, purpose, texts)
 }
 
 func (e *embedder) seen() []string {
@@ -271,6 +278,113 @@ func TestAFailingEmbedderMarksLinesFailedAndRetryQueuesThem(t *testing.T) {
 	}
 }
 
+func TestOneBadLineDoesNotFailTheLinesItSharesABatchWith(t *testing.T) {
+	nan := func(texts []string) [][]float32 {
+		vectors, _ := rag.FakeEmbedder{}.Embed(t.Context(), 0, rag.Line, texts)
+		for i, text := range texts {
+			if strings.Contains(text, "latency") {
+				vectors[i][0] = float32(math.NaN())
+			}
+		}
+		return vectors
+	}
+	for _, tc := range []struct {
+		name     string
+		embedder *embedder
+		want     string
+	}{
+		{"refused by the model", &embedder{refuse: "latency"}, "This line is too long."},
+		{"with a vector that can't be stored", &embedder{answer: nan}, "didn’t answer as expected"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := queueing(t)
+			d := doc(b.addDocument("Resume", "resume", resume))
+			w := b.api.worker(tc.embedder, 0)
+
+			// The first time, and again on every retry.
+			for range 2 {
+				b.api.drain(w)
+
+				after := b.get(d)
+				expectProgress(t, after, 0, 2, 1)
+				for _, raw := range after["lines"].([]any) {
+					line := raw.(map[string]any)
+					failure, _ := line["failure"].(string)
+					if bad := strings.Contains(line["text"].(string), "latency"); bad != strings.Contains(failure, tc.want) {
+						t.Errorf("%q: failure = %q", line["text"], failure)
+					}
+				}
+				expectStatus(t, b.do(http.MethodPost, path(d)+"/retry", nil), http.StatusOK)
+			}
+			b.api.drain(b.api.worker(rag.FakeEmbedder{}, 0))
+			expectProgress(t, b.get(d), 0, 3, 0)
+		})
+	}
+}
+
+// Only a text at fault is worth trying the others alone for. When the model
+// goes away meanwhile, the lines left fail at once with that reason.
+func TestAModelThatStopsWhileLinesAreTriedAloneFailsTheRest(t *testing.T) {
+	b := queueing(t)
+	d := doc(b.addDocument("Resume", "resume", resume))
+	calls := 0
+	e := &embedder{refuse: "latency", before: func(context.Context) error {
+		if calls++; calls > 2 { // the batch, then its first line alone
+			return &rag.Failure{Reason: "The local model isn’t running.", Err: errors.New("refused")}
+		}
+		return nil
+	}}
+
+	b.api.drain(b.api.worker(e, 0))
+
+	after := b.get(d)
+	expectProgress(t, after, 0, 0, 3)
+	var got []string
+	for _, raw := range after["lines"].([]any) {
+		got = append(got, raw.(map[string]any)["failure"].(string))
+	}
+	if want := []string{"This line is too long.", "The local model isn’t running.", "The local model isn’t running."}; !slices.Equal(got, want) {
+		t.Errorf("failures = %q, want %q", got, want)
+	}
+	if calls != 3 {
+		t.Errorf("%d calls, want 3: a model that is gone was asked again", calls)
+	}
+}
+
+func TestShutdownWhileLinesAreTriedAloneLetsGoOfTheRest(t *testing.T) {
+	b := queueing(t)
+	d := doc(b.addDocument("Resume", "resume", resume))
+	ctx, shutdown := context.WithCancel(t.Context())
+	calls := 0
+	e := &embedder{refuse: "Kafka", before: func(ctx context.Context) error {
+		if calls++; calls == 3 { // the batch, a line, and now the second line
+			shutdown()
+			return ctx.Err()
+		}
+		return nil
+	}}
+
+	if err := b.api.worker(e, 0).Drain(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v", err)
+	}
+
+	expectProgress(t, b.get(d), 2, 1, 0)
+	b.api.drain(b.api.worker(rag.FakeEmbedder{}, 0)) // claimable at once
+	expectProgress(t, b.get(d), 0, 3, 0)
+}
+
+func TestTheEmbedderIsToldLinesFromSearches(t *testing.T) {
+	e := &embedder{}
+	b := searching(t, 1, options{searchWith: e})[0]
+	b.add("Resume", resume)
+	b.api.drain(b.api.worker(e, 0))
+	b.results(query)
+
+	if want := []rag.Purpose{rag.Line, rag.Query}; !slices.Equal(e.purposes, want) {
+		t.Errorf("purposes = %v, want %v", e.purposes, want)
+	}
+}
+
 func TestRetryLeavesProcessedLinesAlone(t *testing.T) {
 	b := queueing(t)
 	d := doc(b.addDocument("Resume", "resume", resume))
@@ -321,7 +435,7 @@ func TestConcurrentWorkersNeverProcessTheSameLine(t *testing.T) {
 				t.Errorf("one batch has lines of two users: %q", texts)
 			}
 		}
-		vectors, _ := rag.FakeEmbedder{}.Embed(t.Context(), 0, texts)
+		vectors, _ := rag.FakeEmbedder{}.Embed(t.Context(), 0, rag.Line, texts)
 		return vectors
 	}}
 	start := make(chan struct{})

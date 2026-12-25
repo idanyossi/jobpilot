@@ -33,7 +33,7 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 | Config | `backend/internal/config` | Env-based config, validated at startup |
 | DB | `backend/internal/db` | pgx pool + embedded SQL migrations |
 | Secrets | `backend/internal/secrets` | AES-256-GCM encryption of user API keys and OAuth tokens |
-| RAG | `backend/internal/rag` | Word-window chunker, embedding interface |
+| RAG | `backend/internal/rag` | Word-window chunker, embedding interface, and its two real embedders: `rag/ollama` (local, the default) and `rag/openai` |
 | Experience | `backend/internal/experience` | Experience documents, the splitter that turns them into Experience lines, and the search over them (`search.go`) |
 | HTTP | `backend/internal/server` | Router, middleware, handlers |
 | Frontend | `frontend/` | Dashboard, application kanban, posting view, resume editor |
@@ -42,7 +42,7 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 
 - `users`: account, password hash, encrypted LLM API key
 - `documents`: user-owned source text (resume, project write-ups, job postings)
-- `experience_lines`: an Experience document split into citable lines (a bullet or a short paragraph, with its section heading), each with a status (pending, embedded, failed), an `embedding vector(1536)` with the model that made it, and an HNSW index. Its pending rows are the embedding queue. Called `chunks` until #58.
+- `experience_lines`: an Experience document split into citable lines (a bullet or a short paragraph, with its section heading), each with a status (pending, embedded, failed), an `embedding vector(1024)` with the model that made it, and an HNSW index. Its pending rows are the embedding queue. Called `chunks` until #58.
 - `jobs`: saved job postings and their match score and match explanation
 - `applications`: one row per job you applied to, with status (`applied`, `next_round`, `rejected`, `offer`, `withdrawn`)
 - `application_events`: status changes and the email that caused them (audit trail)
@@ -58,6 +58,10 @@ The last two steps run in the background (#59). The queue is the `experience_lin
 2. **Embeds** them through the `Embedder` interface (chosen by `JOBPILOT_EMBEDDER`; `internal/embedders` is the one place that names providers), holding no transaction, so a slow model never blocks replacing or deleting a document.
 3. **Stores** the vectors with the model's name, or a failure reason for the user, only on lines that still carry its token.
 
+**The default model** is `qwen3-embedding:0.6b` in Ollama, on the same machine (ADR-0003). The interface tells lines from searches, because this model wants searches introduced by an instruction. Ollama is told never to shorten a text: a line over 2,048 tokens fails with a reason instead of being embedded in part. One call may take three minutes, because the model may have to be loaded first; a search gets 20 seconds.
+
+**One bad line:** when the embedder blames a text (too long, or no usable vector came back), the worker embeds that batch's lines again one by one, and only the bad line fails. Other failures, such as Ollama not running, fail the batch at once with a reason that says what to do.
+
 A crashed worker's lines become claimable when the deadline passes; a worker that is shut down gives its lines back at once. Failed lines wait for the user to press "Process again" (`POST /api/experience/documents/{id}/retry`). Adding, replacing or retrying wakes the worker; it also looks every 30 seconds. `Worker.Drain` processes everything waiting and returns; the loop and the tests both use it.
 
 ### 2. Experience search
@@ -66,6 +70,7 @@ A crashed worker's lines become claimable when the deadline passes; a worker tha
 - **Whose lines:** only the user's own, and only vectors made by the instance's current model.
 - **Which index:** Postgres chooses for each search. For a user with a small share of all lines it reads just their lines through the index on `user_id` and sorts them, which is exact. For a user with a large share it walks the HNSW index in order of distance and drops other people's lines, with pgvector's iterative scan so that it goes on until it has enough.
 - **Never too few:** if that gives fewer than 10 different lines, a second query ranks all of the user's lines without the HNSW index. An approximate index can stop before it reaches a user's few lines among many, and copies of one line can fill the candidates.
+- **No cut-off:** the nearest lines are shown however low their similarity is. In the model comparison, right lines scored from 0.16 and the best line for an unrelated search up to 0.32, so any cut-off that hid the noise would also hide right answers. Only the order means something, not the number itself.
 - **Copies:** lines with the same text, ignoring case and spacing, are one result that names every document they are in.
 - **Privacy:** the query travels in the request's body, so it stays out of URLs and logs.
 

@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     // Forward API calls to the Go server during development.
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.JOBPILOT_API_URL ?? 'http://localhost:8080',
     },
   },
 })

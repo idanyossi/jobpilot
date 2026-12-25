@@ -124,6 +124,13 @@ tasks:
     cmds:
       - go run golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}} ./...
 
+  # An operator command, not a check: nothing calls it from `ci`.
+  reembed:
+    desc: Queue every Experience line embedded by another model than JOBPILOT_EMBEDDER for embedding again (after switching models)
+    dir: backend
+    cmds:
+      - go run ./cmd/reembed
+
   # --------------------------------------------------------------- frontend
 
   frontend:

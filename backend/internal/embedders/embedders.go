@@ -10,31 +10,37 @@ import (
 
 	"github.com/idanyossi/jobpilot/backend/internal/aikey"
 	"github.com/idanyossi/jobpilot/backend/internal/rag"
+	"github.com/idanyossi/jobpilot/backend/internal/rag/ollama"
 	"github.com/idanyossi/jobpilot/backend/internal/rag/openai"
 )
 
 // The names JOBPILOT_EMBEDDER accepts.
 const (
-	// Fake makes vectors that carry no meaning. It is the default for now.
+	// Ollama embeds with a local model: free, and nothing leaves the machine.
+	Ollama = "ollama"
+	// Fake makes vectors that carry no meaning, for tests and CI.
 	Fake = "fake"
 	// OpenAI embeds on each user's own OpenAI key.
 	OpenAI = "openai"
 )
 
 // Default is the embedder when JOBPILOT_EMBEDDER is not set.
-const Default = Fake
+const Default = Ollama
 
 // Names lists every name, for messages.
-var Names = []string{Fake, OpenAI}
+var Names = []string{Ollama, OpenAI, Fake}
 
 // Deps is what an embedder may need from the rest of the server.
 type Deps struct {
-	Keys *aikey.Store
+	Keys      *aikey.Store // for OpenAI
+	OllamaURL string       // for Ollama; "" means its usual address
 }
 
 // New returns the embedder called name, or an error that lists the valid names.
 func New(name string, d Deps) (rag.Embedder, error) {
 	switch name {
+	case Ollama:
+		return ollama.New(ollama.Options{BaseURL: d.OllamaURL}), nil
 	case Fake:
 		return rag.FakeEmbedder{}, nil
 	case OpenAI:

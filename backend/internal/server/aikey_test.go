@@ -161,7 +161,7 @@ func TestTheStoredKeyIsSealedToTheUser(t *testing.T) {
 		otherID, sealed, hint, provider); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := a.keys.Key(t.Context(), otherID); err == nil {
+	if _, _, err := a.keys.Key(t.Context(), otherID); !errors.Is(err, aikey.ErrUnreadable) {
 		t.Fatal("a key moved to another user opened")
 	}
 }

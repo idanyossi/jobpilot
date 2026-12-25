@@ -33,6 +33,11 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 // Each file runs in its own transaction, in filename order. A Postgres advisory
 // lock makes it safe for several processes (api, worker) to start at once.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	return migrate(ctx, pool, migrationsFS)
+}
+
+// migrate applies the migrations in files, which a test can cut short.
+func migrate(ctx context.Context, pool *pgxpool.Pool, files fs.FS) ([]string, error) {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
 		return nil, err
@@ -51,7 +56,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 		return nil, err
 	}
 
-	names, err := fs.Glob(migrationsFS, "migrations/*.sql")
+	names, err := fs.Glob(files, "migrations/*.sql")
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +73,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 		if exists {
 			continue
 		}
-		sql, err := migrationsFS.ReadFile(path)
+		sql, err := fs.ReadFile(files, path)
 		if err != nil {
 			return applied, err
 		}

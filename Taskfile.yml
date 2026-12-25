@@ -213,6 +213,7 @@ tasks:
         --add-host=host.docker.internal:host-gateway
         -p 18080:8080
         -e DATABASE_URL="{{.SMOKE_DATABASE_URL}}"
+        -e JOBPILOT_EMBEDDER=fake
         -e JOBPILOT_MASTER_KEY=YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
         jobpilot-api:ci
       - |

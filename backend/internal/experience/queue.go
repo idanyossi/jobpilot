@@ -31,6 +31,17 @@ type batch struct {
 	texts  []string // what to embed, in the order of ids
 }
 
+// line is the batch with only its i-th line, under the same claim.
+func (b batch) line(i int) batch { return b.slice(i, i+1) }
+
+// from is the batch without its first i lines, under the same claim.
+func (b batch) from(i int) batch { return b.slice(i, len(b.ids)) }
+
+func (b batch) slice(i, j int) batch {
+	b.ids, b.docIDs, b.texts = b.ids[i:j], b.docIDs[i:j], b.texts[i:j]
+	return b
+}
+
 // wake tells a running Worker that lines were queued, without waiting for it.
 func (s *Store) wake() {
 	select {

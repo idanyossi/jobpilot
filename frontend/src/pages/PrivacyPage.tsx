@@ -111,9 +111,10 @@ export default function PrivacyPage() {
       </p>
       <ul>
         <li>
-          With the default setup, a stand-in model runs inside JobPilot’s own server. It makes
-          vectors that carry no meaning, and your lines and your search queries are sent to no other
-          service.
+          With the default setup, the model runs on the same computer as JobPilot’s server, in a
+          program called Ollama. Your lines and your search queries stay on that computer: they are
+          sent to no other service. Whoever runs the installation can instead point it at Ollama on
+          another computer, which then receives them.
         </li>
         <li>
           If the installation is set to use OpenAI, each of your lines (with the heading it sits

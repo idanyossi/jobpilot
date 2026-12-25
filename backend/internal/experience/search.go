@@ -20,7 +20,8 @@ const (
 	SearchLimit = 10
 
 	// searchTimeout bounds embedding one query. Someone is waiting for it,
-	// and the server gives up on a request after 30 seconds.
+	// and the server gives up on a request after 30 seconds. A local model
+	// that has to be loaded first usually takes 2 to 7.
 	searchTimeout = 20 * time.Second
 )
 
@@ -62,7 +63,10 @@ func NewSearcher(store *Store, embedder rag.Embedder) *Searcher {
 }
 
 // Search returns the user's lines nearest to the query, nearest first, at
-// most SearchLimit of them. A failing embedder's error is always a
+// most SearchLimit of them. There is no lowest similarity: with the default
+// model, any cut-off that hid unrelated lines also hid right ones (ADR-0003).
+//
+// A failing embedder's error is always a
 // *rag.Failure, whose Reason is for the user.
 func (s *Searcher) Search(ctx context.Context, userID int64, query string) ([]Result, error) {
 	query = strings.TrimSpace(query)
@@ -85,7 +89,7 @@ func (s *Searcher) Search(ctx context.Context, userID int64, query string) ([]Re
 func (s *Searcher) embed(ctx context.Context, userID int64, query string) ([]float32, error) {
 	ctx, cancel := context.WithTimeout(ctx, searchTimeout)
 	defer cancel()
-	vectors, err := s.embedder.Embed(ctx, userID, []string{query})
+	vectors, err := s.embedder.Embed(ctx, userID, rag.Query, []string{query})
 	if err != nil {
 		return nil, err
 	}

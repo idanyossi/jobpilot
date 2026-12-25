@@ -118,10 +118,30 @@ func TestLoadRateLimits(t *testing.T) {
 	}
 }
 
+func TestLoadOllamaURL(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("JOBPILOT_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	for set, want := range map[string]string{
+		"":                                  "http://127.0.0.1:11434",
+		"http://host.docker.internal:11434": "http://host.docker.internal:11434",
+	} {
+		t.Setenv("JOBPILOT_OLLAMA_URL", set)
+		if cfg, err := Load(); err != nil || cfg.OllamaURL != want {
+			t.Errorf("JOBPILOT_OLLAMA_URL=%q: got %q, %v; want %q", set, cfg.OllamaURL, err, want)
+		}
+	}
+	for _, bad := range []string{"localhost:11434", "127.0.0.1", "ftp://127.0.0.1"} {
+		t.Setenv("JOBPILOT_OLLAMA_URL", bad)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "JOBPILOT_OLLAMA_URL") {
+			t.Errorf("JOBPILOT_OLLAMA_URL=%q: err = %v", bad, err)
+		}
+	}
+}
+
 func TestLoadEmbedder(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x")
 	t.Setenv("JOBPILOT_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
-	for set, want := range map[string]string{"": "fake", "openai": "openai", " OpenAI ": "openai"} {
+	for set, want := range map[string]string{"": "ollama", "fake": "fake", "openai": "openai", " OpenAI ": "openai"} {
 		t.Setenv("JOBPILOT_EMBEDDER", set)
 		cfg, err := Load()
 		if err != nil || cfg.Embedder != want {

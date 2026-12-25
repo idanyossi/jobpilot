@@ -74,7 +74,7 @@ func run(log *slog.Logger) error {
 	lines := experience.NewStore(pool)
 	// One embedder for lines and searches: only vectors of the same model can
 	// be compared (ADR-0003).
-	embedder, err := embedders.New(cfg.Embedder, embedders.Deps{Keys: keys})
+	embedder, err := embedders.New(cfg.Embedder, embedders.Deps{Keys: keys, OllamaURL: cfg.OllamaURL})
 	if err != nil {
 		return err
 	}

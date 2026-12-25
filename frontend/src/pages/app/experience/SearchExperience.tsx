@@ -163,8 +163,8 @@ function Results({ results }: { results: SearchResult[] }) {
         Nearest lines
       </h3>
       <p className="mt-1 text-caption text-graphite">
-        Similarity is 1 for the same meaning, and near 0 for something unrelated. Your nearest lines
-        are shown even when none is close.
+        Use similarity to compare these lines with each other. Even the right line rarely comes near
+        1, and your nearest lines are shown even when none is about your search.
       </p>
       <ol className="mt-2 divide-y divide-rule">
         {results.map((result) => (

@@ -10,6 +10,7 @@ import Wordmark from './Wordmark'
 /** The app's pages, in the order the header lists them. */
 const PAGES = [
   { to: '/app/experience', label: 'Experience' },
+  { to: '/app/postings', label: 'Job postings' },
   { to: '/app/settings', label: 'Settings' },
 ]
 
@@ -43,7 +44,7 @@ export default function AppHeader() {
               key={to}
               to={to}
               variant="standalone"
-              // A document's pages belong to Experience too.
+              // A document's or posting's pages belong to their section too.
               aria-current={pathname === to || pathname.startsWith(`${to}/`) ? 'page' : undefined}
             >
               {label}

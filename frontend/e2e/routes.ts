@@ -24,6 +24,11 @@ export const APP_ROUTES = [
   // A document's pages; the fake API (./fake-api.ts) has document 1.
   '/app/experience/1',
   '/app/experience/1/replace',
+  '/app/postings',
+  '/app/postings/new',
+  // A posting's pages; the fake API has job posting 1.
+  '/app/postings/1',
+  '/app/postings/1/edit',
   '/app/settings',
   '/app/no-such-page',
 ]

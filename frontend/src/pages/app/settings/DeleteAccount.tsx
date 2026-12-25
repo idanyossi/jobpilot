@@ -70,7 +70,8 @@ export default function DeleteAccount() {
     <>
       <p className="mt-4">
         This deletes your account and everything in it: your email and password, every experience
-        document with its lines and their search data, and every session. It can’t be undone.
+        document with its lines and their search data, every job posting, and every session. It
+        can’t be undone.
       </p>
       <div className="mt-2">
         <TextButton

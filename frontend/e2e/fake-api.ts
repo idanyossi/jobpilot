@@ -69,6 +69,38 @@ const RESULTS = [
   },
 ]
 
+// The reader's saved job postings (made up), the second long enough to check
+// wrapping and the line breaks: a long unbroken word, a long address, markup that
+// must show as text, and a link. Posting 1 is at the id the route list uses.
+const POSTING_TEXT = [
+  'Kettleby Freight moves 40,000 parcels a day, and we are growing the team that bills for them.',
+  '',
+  'You will:',
+  '- Design and run the billing services, written in Go.',
+  '- Keep PostgreSQL fast as volumes grow.',
+  '',
+  '<b>Not bold</b> & <script>alert(1)</script>',
+  `Apply at https://kettleby.example/jobs/${'a'.repeat(90)}`,
+].join('\n')
+const POSTINGS = [
+  {
+    id: 2,
+    company: 'Pantry Planner',
+    title: 'Frontend Developer',
+    url: '',
+    createdAt: '2026-12-10T12:00:00Z',
+    updatedAt: '2026-12-10T12:00:00Z',
+  },
+  {
+    id: 1,
+    company: 'Kettleby Freight, the parcel company with a very long legal name Ltd.',
+    title: 'Senior Backend Engineer (Billing Platform, Go and PostgreSQL), hybrid, Tel Aviv',
+    url: `https://kettleby.example/jobs/${'a'.repeat(90)}`,
+    createdAt: '2026-12-03T12:00:00Z',
+    updatedAt: '2026-12-05T12:00:00Z',
+  },
+]
+
 /** Answers the page's API calls as the Go API would. Call before `page.goto`. */
 export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Options = {}) {
   const user = signedInAs ? { email: signedInAs } : null
@@ -145,6 +177,10 @@ export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Optio
         return json(200, { documents: [SUMMARY] })
       case 'GET /api/experience/documents/1':
         return json(200, { document: DOCUMENT })
+      case 'GET /api/postings':
+        return json(200, { postings: POSTINGS })
+      case 'GET /api/postings/1':
+        return json(200, { posting: { ...POSTINGS[1], text: POSTING_TEXT } })
       case 'POST /api/experience/search': {
         const { query } = route.request().postDataJSON() as { query: string }
         if (query === 'fail') {

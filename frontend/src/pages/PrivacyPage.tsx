@@ -3,8 +3,8 @@ import LegalPage from './legal/LegalPage'
 
 /**
  * Accurate to the site as it is: invite-only accounts with one session
- * cookie, the Experience documents their owners save, and the in-memory counts that
- * limit wrong passwords. Update it before
+ * cookie, the Experience documents and Job postings their owners save, and the in-memory
+ * counts that limit wrong passwords. Update it before
  * that changes.
  */
 export default function PrivacyPage() {
@@ -24,9 +24,10 @@ export default function PrivacyPage() {
         an account, JobPilot keeps your email address, a hash of your password and your login
         sessions, and sets one cookie that keeps you logged in, and briefly counts failed logins by
         IP address and email to stop password guessing. If you save experience documents, such as a
-        resume, it keeps their text too, and if you save an AI key it keeps that, encrypted. If the
-        installation is set to use OpenAI, your lines and searches are sent to OpenAI on your own
-        key. You can delete the account, and with it all of this, from Settings.
+        resume, it keeps their text too, and the same goes for job postings you save, with the link
+        you give. If you save an AI key it keeps that, encrypted. If the installation is set to use
+        OpenAI, your lines and searches are sent to OpenAI on your own key. You can delete the
+        account, and with it all of this, from Settings.
       </p>
 
       <h2>Who runs JobPilot</h2>
@@ -136,6 +137,24 @@ export default function PrivacyPage() {
         the old lines and their vectors and makes new ones.
       </p>
 
+      <h2>Your job postings</h2>
+      <p>
+        When you save a job posting, JobPilot stores what you give it: the company, the title, the
+        link if you add one, and the text you paste, with its line breaks, and when it was saved and
+        last corrected. It is what you choose to paste, copied from an advertisement a company
+        published, and it is stored as you typed it. JobPilot doesn’t open the link or fetch
+        anything from it: it only keeps the address and shows it to you, and when you click it, your
+        browser opens it in a new tab, on the other site’s terms. Only links that start with http://
+        or https:// are kept.
+      </p>
+      <p>
+        JobPilot uses this only to show you your saved job postings and let you correct or delete
+        them: the legal basis is the performance of a contract with you (GDPR Article 6(1)(b)).
+        Nothing requires you to save any. They are shown only to you, and the text of a job posting
+        is sent to no other service. You can delete a job posting at any time, and it is removed at
+        once, as is every job posting when you delete your account.
+      </p>
+
       <h2>Your AI key</h2>
       <p>
         In Settings you can save your own AI key, for now an OpenAI API key. It is optional: without
@@ -177,9 +196,9 @@ export default function PrivacyPage() {
         You can delete your account yourself, in Settings, by typing a confirmation and your
         password. JobPilot then deletes, from its database and in one step: your email address, your
         password hash, all your sessions, and every experience document you added, with its lines
-        and vectors, and anything else stored under your account. It can’t be undone, and it logs
-        you out. [Backups of the database, and how long they keep a deleted account: to be completed
-        before launch.]
+        and vectors, every job posting you saved, and anything else stored under your account. It
+        can’t be undone, and it logs you out. [Backups of the database, and how long they keep a
+        deleted account: to be completed before launch.]
       </p>
 
       <h2>Limits on wrong passwords</h2>

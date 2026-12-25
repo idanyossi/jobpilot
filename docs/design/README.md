@@ -18,6 +18,7 @@ Once tokens and components exist in code, the code is the source of truth and th
 - [Signup and login](#signup-and-login): layout and copy
 - [Legal pages](#legal-pages): privacy, terms and the bilingual accessibility statement
 - [Experience pages](#experience-pages): the list, a document's lines, adding, replacing and deleting
+- [Job posting pages](#job-posting-pages): the list, a posting's text, adding, correcting and deleting
 - [Demo data](#demo-data)
 
 ## Direction: the reviewer's desk
@@ -560,6 +561,24 @@ Added in #58. The signed-in reader's Experience documents, each split into the E
 - **States:** loading ("Loading your experience…") and every outcome after a save or delete are said in a status region kept mounted on the page. Empty: "No experience yet", what to add first, "Add your resume" with the pen margin note "start here". Load failure: "JobPilot didn’t answer…" and "Try again". A session that ended elsewhere: "You’re no longer logged in. Log in again", back to this page. Another user's document, or a deleted one: "Document not found", the API's answer for both.
 - **Long content:** titles, headings and lines break anywhere rather than overflow (a pasted URL), so the pages reflow at 320 px.
 - **Words:** "experience document", "line", "resume", "project write-up". Never "chunk", "file" for a document, or "upload" as a noun.
+
+## Job posting pages
+
+Added in #79. The signed-in reader's saved Job postings, under `/app/postings`, in the app layout, start-aligned at the prose measure. The app header gains "Job postings" between Experience and Settings; it stays marked on the postings' subpages. They follow the Experience pages' patterns and reuse their components; only the words and fields differ.
+
+| Page | What it shows |
+|---|---|
+| `/app/postings` | h1 "Job postings", an intro, "Add a job posting" (primary), then "Your job postings": one row per posting, newest first, between Rule dividers. Each row: the title as a standalone link, the company, then in Graphite "Saved 3 December 2026" (", corrected …" after a correction) |
+| `/app/postings/new` | h1 "Add a job posting". The form: Company, Title (hint), "Link (optional)" (hint), "Text of the job posting" (a textarea), "Save job posting" and "Cancel" |
+| `/app/postings/:id` | "← All job postings", h1 the title, the company in bold, its dates, "Open the job posting at *host*" (a link that opens in a new tab), "Correct this job posting" (primary) and "Delete" (`TextButton`), then the **text sheet** |
+| `/app/postings/:id/edit` | h1 "Correct “title”", the same form, filled with what is saved |
+
+- **Text sheet:** a `Surface` titled "Text of the job posting", the text in serif `experience`. It is untrusted, so it is a text node and never HTML; line breaks are kept (`whitespace-pre-wrap`) and long unbroken words wrap. Nothing is highlighted: nothing cites it.
+- **Link:** stored and shown, never fetched. Only `http` and `https` addresses are accepted (by the form and by the API), and one that isn't is not made clickable. It opens in a new tab with `rel="noopener noreferrer"`, and the link says so for screen readers ("(opens in a new tab)").
+- **Room for the match:** the match (#81) goes on the posting's page between the actions and the text sheet, and its score and sorting (#85) on the list. Until then the pages say nothing about a match.
+- **Delete** uses the shared `ConfirmDelete` dialog: "Delete “title at company”?", "The job posting and its text go. You can’t undo this.", "Delete job posting" and "Keep it". Afterwards the list says "Deleted “title at company”."
+- **States:** the same as the Experience pages: "Loading your job postings…" in a status region, "No job postings yet" with "Add your first job posting" and the margin note, load failure with "Try again", a session that ended elsewhere, and "Job posting not found" for another user's posting and a deleted one.
+- **Words:** always "job posting", never "job" or "listing".
 
 ## Legal pages
 

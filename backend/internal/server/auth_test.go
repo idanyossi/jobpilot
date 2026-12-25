@@ -21,6 +21,7 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
+	"github.com/idanyossi/jobpilot/backend/internal/postings"
 	"github.com/idanyossi/jobpilot/backend/internal/rag"
 	"github.com/idanyossi/jobpilot/backend/internal/secrets"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
@@ -132,6 +133,7 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 		DB:           p,
 		Auth:         svc,
 		Experience:   store,
+		Postings:     postings.NewStore(p),
 		Search:       experience.NewSearcher(store, o.searchWith),
 		AIKey:        keys,
 		Logger:       slog.New(slog.NewTextHandler(logs, nil)),

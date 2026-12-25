@@ -41,10 +41,10 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 ## Data model (initial)
 
 - `users`: account, password hash, encrypted LLM API key
-- `documents`: user-owned source text (resume, project write-ups, job postings)
+- `documents`: user-owned Experience text (resumes and project write-ups)
 - `experience_lines`: an Experience document split into citable lines (a bullet or a short paragraph, with its section heading), each with a status (pending, embedded, failed), an `embedding vector(1024)` with the model that made it, and an HNSW index. Its pending rows are the embedding queue. Called `chunks` until #58.
-- `jobs`: saved job postings and their match score and match explanation
-- `applications`: one row per job you applied to, with status (`applied`, `next_round`, `rejected`, `offer`, `withdrawn`)
+- `job_postings`: saved Job postings (company, title, optional link, pasted text). Called `jobs` until #79. A Match gets its own table (#81).
+- `applications`: one row per job posting you applied to (`job_posting_id`), with status (`applied`, `next_round`, `rejected`, `offer`, `withdrawn`)
 - `application_events`: status changes and the email that caused them (audit trail)
 
 ## Key flows

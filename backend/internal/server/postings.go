@@ -39,8 +39,9 @@ type PostingStore interface {
 }
 
 type postingRoutes struct {
-	store PostingStore
-	log   *slog.Logger
+	store   PostingStore
+	matches MatchStore
+	log     *slog.Logger
 }
 
 // mount adds the routes. They sit behind requireUser, so there is always a
@@ -51,6 +52,8 @@ func (p postingRoutes) mount(r chi.Router) {
 	r.Get("/postings/{id}", p.get)
 	r.Put("/postings/{id}", p.update)
 	r.Delete("/postings/{id}", p.remove)
+	r.Get("/postings/{id}/match", p.match)
+	r.Post("/postings/{id}/match/retry", p.retryMatch)
 }
 
 type postingSummaryJSON struct {

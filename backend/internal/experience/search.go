@@ -86,17 +86,47 @@ func (s *Searcher) Search(ctx context.Context, userID int64, query string) ([]Re
 	return s.store.nearest(ctx, userID, s.embedder.Model(), vector, SearchLimit)
 }
 
+// SearchAll searches for each query and returns their results in order, at most
+// limit for each. It is for background work: all queries go to the embedder in
+// one call, which may take as long as embedding a batch of lines may.
+//
+// As in Search, a failing embedder's error is a *rag.Failure.
+func (s *Searcher) SearchAll(ctx context.Context, userID int64, queries []string, limit int) ([][]Result, error) {
+	if len(queries) == 0 {
+		return nil, nil
+	}
+	vectors, err := s.embedAll(ctx, userID, queries, embedTimeout)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if err != nil {
+		return nil, &rag.Failure{Reason: reasonFor(err), Err: err}
+	}
+	out := make([][]Result, len(queries))
+	for i, vector := range vectors {
+		if out[i], err = s.store.nearest(ctx, userID, s.embedder.Model(), vector, limit); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 func (s *Searcher) embed(ctx context.Context, userID int64, query string) ([]float32, error) {
-	ctx, cancel := context.WithTimeout(ctx, searchTimeout)
-	defer cancel()
-	vectors, err := s.embedder.Embed(ctx, userID, rag.Query, []string{query})
+	vectors, err := s.embedAll(ctx, userID, []string{query}, searchTimeout)
 	if err != nil {
 		return nil, err
 	}
-	if err := rag.CheckVectors(vectors, 1); err != nil {
+	return vectors[0], nil
+}
+
+func (s *Searcher) embedAll(ctx context.Context, userID int64, queries []string, timeout time.Duration) ([][]float32, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	vectors, err := s.embedder.Embed(ctx, userID, rag.Query, queries)
+	if err != nil {
 		return nil, err
 	}
-	return vectors[0], nil
+	return vectors, rag.CheckVectors(vectors, len(queries))
 }
 
 // Two ways to pick the lines a search ranks. In both, $1 is the user, $2 the

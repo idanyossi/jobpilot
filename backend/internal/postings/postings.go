@@ -69,16 +69,29 @@ type Posting struct {
 
 // DB is the part of a pgx pool this package uses.
 type DB interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+// Matches keeps each posting's Match (matching.Store). The first two run in the
+// transaction that changes the posting, so a posting never lacks its match.
+type Matches interface {
+	PostingAdded(ctx context.Context, tx pgx.Tx, userID, postingID int64) error
+	PostingTextChanged(ctx context.Context, tx pgx.Tx, postingID int64) error
+	// Wake says, after the commit, that there may be a match to work out.
+	Wake()
+}
+
 // Store reads and writes Job postings.
-type Store struct{ db DB }
+type Store struct {
+	db      DB
+	matches Matches
+}
 
 // NewStore builds a Store on a pool.
-func NewStore(db DB) *Store { return &Store{db: db} }
+func NewStore(db DB, matches Matches) *Store { return &Store{db: db, matches: matches} }
 
 // squash collapses every run of whitespace to one space.
 func squash(s string) string { return strings.Join(strings.Fields(s), " ") }
@@ -149,36 +162,64 @@ func scan(row pgx.Row, p *Posting) error {
 	return row.Scan(&p.ID, &p.Company, &p.Title, &p.URL, &p.CreatedAt, &p.UpdatedAt, &p.Text)
 }
 
-// Create stores a new posting for the user.
+// Create stores a new posting for the user and queues its Match.
 func (s *Store) Create(ctx context.Context, userID int64, draft Draft) (Posting, error) {
 	d, err := draft.Clean()
 	if err != nil {
 		return Posting{}, err
 	}
 	var p Posting
-	err = scan(s.db.QueryRow(ctx, `
-		INSERT INTO job_postings (user_id, company, title, url, text)
-		VALUES ($1, $2, $3, NULLIF($4, ''), $5)
-		RETURNING `+summaryColumns+`, text`, userID, d.Company, d.Title, d.URL, d.Text), &p)
-	return p, err
+	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := scan(tx.QueryRow(ctx, `
+			INSERT INTO job_postings (user_id, company, title, url, text)
+			VALUES ($1, $2, $3, NULLIF($4, ''), $5)
+			RETURNING `+summaryColumns+`, text`, userID, d.Company, d.Title, d.URL, d.Text), &p); err != nil {
+			return err
+		}
+		return s.matches.PostingAdded(ctx, tx, userID, p.ID)
+	})
+	if err != nil {
+		return Posting{}, err
+	}
+	s.matches.Wake()
+	return p, nil
 }
 
 // Update corrects a posting the user owns. It keeps the id and created_at.
+// Its Match only reads the text, so it hears only of a changed text.
 func (s *Store) Update(ctx context.Context, userID, id int64, draft Draft) (Posting, error) {
 	d, err := draft.Clean()
 	if err != nil {
 		return Posting{}, err
 	}
 	var p Posting
-	err = scan(s.db.QueryRow(ctx, `
-		UPDATE job_postings
-		SET company = $3, title = $4, url = NULLIF($5, ''), text = $6, updated_at = now()
-		WHERE id = $1 AND user_id = $2
-		RETURNING `+summaryColumns+`, text`, id, userID, d.Company, d.Title, d.URL, d.Text), &p)
+	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		var before string
+		if err := tx.QueryRow(ctx, `
+			SELECT text FROM job_postings WHERE id = $1 AND user_id = $2 FOR NO KEY UPDATE`,
+			id, userID).Scan(&before); err != nil {
+			return err
+		}
+		if err := scan(tx.QueryRow(ctx, `
+			UPDATE job_postings
+			SET company = $3, title = $4, url = NULLIF($5, ''), text = $6, updated_at = now()
+			WHERE id = $1 AND user_id = $2
+			RETURNING `+summaryColumns+`, text`, id, userID, d.Company, d.Title, d.URL, d.Text), &p); err != nil {
+			return err
+		}
+		if p.Text == before {
+			return nil
+		}
+		return s.matches.PostingTextChanged(ctx, tx, id)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Posting{}, ErrNotFound
 	}
-	return p, err
+	if err != nil {
+		return Posting{}, err
+	}
+	s.matches.Wake()
+	return p, nil
 }
 
 // List returns the user's postings, newest first, without their text.
@@ -214,7 +255,7 @@ func (s *Store) Get(ctx context.Context, userID, id int64) (Posting, error) {
 }
 
 // Delete removes one of the user's postings. What hangs off it (an
-// Application, later a Match) goes with it, by ON DELETE CASCADE.
+// Application, its Match) goes with it, by ON DELETE CASCADE.
 func (s *Store) Delete(ctx context.Context, userID, id int64) error {
 	tag, err := s.db.Exec(ctx, `DELETE FROM job_postings WHERE id = $1 AND user_id = $2`, id, userID)
 	if err != nil {

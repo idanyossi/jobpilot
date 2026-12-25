@@ -26,6 +26,10 @@ type Config struct {
 	// OllamaURL is where Ollama listens, for the "ollama" embedder. Every
 	// line and search goes there, so it should be this machine.
 	OllamaURL string
+	// Matcher names the instance's one language model, which judges Matches.
+	// Which names exist is up to internal/models, which stops startup on an
+	// unknown one.
+	Matcher string
 
 	// SignupAllowlist holds the only emails that may create an account,
 	// lowercased. Signup stays invite-only until the deploy milestone.
@@ -57,6 +61,7 @@ func Load() (Config, error) {
 		CookieSecure:    true,
 		Embedder:        strings.ToLower(strings.TrimSpace(getenv("JOBPILOT_EMBEDDER", "ollama"))),
 		OllamaURL:       strings.TrimSpace(getenv("JOBPILOT_OLLAMA_URL", "http://127.0.0.1:11434")),
+		Matcher:         strings.ToLower(strings.TrimSpace(getenv("JOBPILOT_MATCHER", "fake"))),
 	}
 
 	var errs []error

@@ -26,6 +26,7 @@ type Deps struct {
 	Experience ExperienceStore
 	Search     ExperienceSearcher
 	Postings   PostingStore
+	Matches    MatchStore
 	AIKey      KeyStore
 	Logger     *slog.Logger
 	// CORSOrigins may call the API from another origin. They are also
@@ -47,7 +48,7 @@ func New(d Deps) (http.Handler, error) {
 	accounts := authRoutes{auth: d.Auth, log: d.Logger, secure: d.CookieSecure, limits: newLimiters(d.Limits)}
 	aiKey := keyRoutes{store: d.AIKey, log: accounts}
 	experience := experienceRoutes{store: d.Experience, search: d.Search, log: d.Logger}
-	postings := postingRoutes{store: d.Postings, log: d.Logger}
+	postings := postingRoutes{store: d.Postings, matches: d.Matches, log: d.Logger}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)

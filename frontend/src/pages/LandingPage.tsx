@@ -1,4 +1,5 @@
 import Page from '../components/Page'
+import AccountDeletedNotice from './landing/AccountDeletedNotice'
 import Demo from './landing/Demo'
 import FinalCta from './landing/FinalCta'
 import Hero from './landing/Hero'
@@ -10,6 +11,7 @@ import Trust from './landing/Trust'
 export default function LandingPage() {
   return (
     <Page title="JobPilot">
+      <AccountDeletedNotice />
       <Hero />
       <Demo />
       <HowItWorks />

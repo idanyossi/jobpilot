@@ -31,6 +31,7 @@ const (
 	msgPasswordTooLong    = "Use at most 1024 characters." // #nosec G101 -- a message, not a credential
 	msgNotSignedIn        = "You’re not logged in."
 	msgBadRequest         = "The request wasn’t valid JSON with an email and a password."
+	msgWrongPassword      = "That isn’t your current password. Check it and try again." // #nosec G101 -- a message, not a credential
 	msgInternal           = "Something went wrong on our side. Try again in a moment."
 )
 
@@ -41,6 +42,8 @@ type Authenticator interface {
 	Login(ctx context.Context, email, password string) (auth.User, auth.Session, error)
 	Logout(ctx context.Context, token string) error
 	Authenticate(ctx context.Context, token string) (auth.User, time.Time, error)
+	ChangePassword(ctx context.Context, userID int64, keepToken, current, next string) error
+	DeleteAccount(ctx context.Context, userID int64, password string) error
 }
 
 type authRoutes struct {

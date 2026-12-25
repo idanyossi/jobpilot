@@ -92,6 +92,18 @@ export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Optio
         })
       case 'POST /api/auth/logout':
         return route.fulfill({ status: 204 })
+      case 'POST /api/account/password':
+      case 'POST /api/account/delete': {
+        // The password "wrong" is wrong; any other is right.
+        const body = route.request().postDataJSON() as Record<string, string>
+        if (body.currentPassword === 'wrong' || body.password === 'wrong') {
+          return json(403, {
+            code: 'wrong_password',
+            error: 'That isn’t your current password. Check it and try again.',
+          })
+        }
+        return route.fulfill({ status: 204 })
+      }
       case 'GET /api/experience/documents':
         return json(200, { documents: [SUMMARY] })
       case 'GET /api/experience/documents/1':

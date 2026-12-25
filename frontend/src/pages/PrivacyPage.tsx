@@ -3,7 +3,8 @@ import LegalPage from './legal/LegalPage'
 
 /**
  * Accurate to the site as it is: invite-only accounts with one session
- * cookie, and nothing else collected. Update it before that changes.
+ * cookie, and the Experience documents their owners save. Update it before
+ * that changes.
  */
 export default function PrivacyPage() {
   return (
@@ -20,7 +21,9 @@ export default function PrivacyPage() {
       <p>
         In short: visiting the site collects no personal data, and it runs no analytics. If you have
         an account, JobPilot keeps your email address, a hash of your password and your login
-        sessions, and sets one cookie that keeps you logged in.
+        sessions, and sets one cookie that keeps you logged in. If you save experience documents,
+        such as a resume, it keeps their text too, and you can delete the account, and with it all
+        of this, from Settings.
       </p>
 
       <h2>Who runs JobPilot</h2>
@@ -69,10 +72,52 @@ export default function PrivacyPage() {
         store it on JobPilot’s behalf: to be completed before launch.]
       </p>
       <p>
-        A session ends when you log out, or after 30 days without use. Your account is kept until
-        you ask for it to be deleted. Deleting it from within the app comes in a later update; until
-        then, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and it will be
-        deleted, with everything in it.
+        A session ends when you log out, or after 30 days without use. Changing your password in
+        Settings logs you out of every other browser. Your account is kept until you delete it.
+      </p>
+
+      <h2>Your experience</h2>
+      <p>
+        When you add an experience document (a resume or a project write-up), JobPilot stores what
+        you give it. Everything here is what you choose to paste or upload, so it may include
+        personal data about you, such as your name, work history and contact details. JobPilot
+        stores:
+      </p>
+      <ul>
+        <li>the document’s title, its kind (resume or project) and its full text</li>
+        <li>
+          the lines it splits the text into, each with the heading it sits under and its place in
+          the document, so that a match can point at the exact line it rests on
+        </li>
+        <li>
+          for each line, where it is in processing and, if processing failed, the reason, plus a
+          vector: a list of numbers that an embedding model makes from the line, which lets JobPilot
+          search your lines by meaning. The name of the model that made the vector is stored with it
+        </li>
+        <li>when the document was added and last replaced.</li>
+      </ul>
+      <p>
+        JobPilot uses this only to show you your documents and to search them for you: the legal
+        basis is, again, the performance of a contract with you (GDPR Article 6(1)(b)). Nothing
+        requires you to add any; without it JobPilot has nothing to search. Your documents are shown
+        only to you. At present the lines are turned into vectors by a stand-in model that runs
+        inside JobPilot’s own server, so your text is sent to no other service for it. [Before a
+        real embedding model or any other service is used, this policy will say who receives your
+        text.]
+      </p>
+      <p>
+        Deleting a document deletes its lines and vectors with it, and replacing a document deletes
+        the old lines and their vectors and makes new ones.
+      </p>
+
+      <h2>Deleting your account</h2>
+      <p>
+        You can delete your account yourself, in Settings, by typing a confirmation and your
+        password. JobPilot then deletes, from its database and in one step: your email address, your
+        password hash, all your sessions, and every experience document you added, with its lines
+        and vectors, and anything else stored under your account. It can’t be undone, and it logs
+        you out. [Backups of the database, and how long they keep a deleted account: to be completed
+        before launch.]
       </p>
 
       <h2>The one cookie</h2>
@@ -105,15 +150,19 @@ export default function PrivacyPage() {
 
       <h2>What comes later</h2>
       <p>
-        Match scores, tailored resumes and application tracking will need more personal data: your
-        experience, the job postings you save, a key for the AI provider you choose, and read-only
-        access to your Gmail. None of it is collected yet. Before it is, this policy will be updated
-        to say what is collected and why, the legal basis, who receives it, how long it is kept, and
-        whether you are required to provide it, as GDPR and Amendment 13 require.
+        Match scores, tailored resumes and application tracking will need more personal data: the
+        job postings you save, a key for the AI provider you choose, and read-only access to your
+        Gmail. None of it is collected yet. Before it is, this policy will be updated to say what is
+        collected and why, the legal basis, who receives it, how long it is kept, and whether you
+        are required to provide it, as GDPR and Amendment 13 require.
       </p>
 
       <h2>Your rights</h2>
-      <p>Under GDPR, you can ask to:</p>
+      <p>
+        You can delete your account and what is in it yourself, in Settings, and delete or replace
+        any experience document on its page. For anything else, write to us. Under GDPR, you can ask
+        to:
+      </p>
       <ul>
         <li>see the personal data held about you</li>
         <li>correct it</li>

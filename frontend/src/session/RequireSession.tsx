@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import Container from '../components/Container'
 import Page from '../components/Page'
-import { useSession } from './session'
+import { useSession, type HomeNotice } from './session'
 
 /**
  * Guards the app's pages. A signed-out visitor goes to login, which brings
@@ -15,7 +15,12 @@ export default function RequireSession({ children }: { children: ReactNode }) {
 
   if (session.status === 'signed-out') {
     // Logged out from this very page: asking them to log in again would be odd.
-    if (session.loggedOutAt === key) return <Navigate to="/" replace />
+    if (session.loggedOutAt === key) {
+      const state: HomeNotice | undefined = session.accountDeleted
+        ? { accountDeleted: true }
+        : undefined
+      return <Navigate to="/" replace state={state} />
+    }
     const next = new URLSearchParams({ next: pathname + search + hash })
     return <Navigate to={`/login?${next}`} replace />
   }

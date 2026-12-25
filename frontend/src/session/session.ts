@@ -17,7 +17,7 @@ export type SessionCheck = { user: User | null }
 export type Session =
   | { status: 'checking' }
   /** `loggedOutAt`: the location key of the page view the reader logged out from. */
-  | { status: 'signed-out'; loggedOutAt?: string }
+  | { status: 'signed-out'; loggedOutAt?: string; accountDeleted?: boolean }
   | { status: 'signed-in'; user: User }
 
 export type SessionValue = {
@@ -26,6 +26,8 @@ export type SessionValue = {
   signedIn: (user: User) => void
   /** Ends the session on the server, then here. The app's guard then leaves the app. */
   logOut: () => Promise<void>
+  /** After the API deleted the account: signs out here too, and the home page says so. */
+  deleted: () => void
 }
 
 /** Filled by SessionProvider. */
@@ -36,6 +38,9 @@ export function useSession(): SessionValue {
   if (!value) throw new Error('useSession needs a SessionProvider above it')
   return value
 }
+
+/** What the home page says when the reader arrives from somewhere (router state). */
+export type HomeNotice = { accountDeleted?: boolean }
 
 /** Where login lands. */
 export const APP_HOME = '/app/experience'

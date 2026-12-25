@@ -75,9 +75,10 @@ task frontend:typecheck
 task frontend:test   # Vitest with coverage
 task frontend:build
 
-task e2e             # Playwright in Chromium, Firefox, WebKit; axe in Chromium
+task e2e             # both browser suites below
 task e2e:install     # download the Playwright browsers (large)
-task e2e:test
+task e2e:test        # faked API: Chromium, Firefox, WebKit; axe in Chromium
+task e2e:fullstack   # real API + Postgres in Docker, Chromium (flags after --, e.g. -- --workers=2)
 
 task docker          # build, smoke
 task docker:build    # build the backend image
@@ -87,6 +88,7 @@ task docker:smoke    # run the image and require /api/health to answer ok
 Run them from the repo root (or any folder inside it). The frontend and e2e tasks run `npm ci` in `frontend/` first when needed.
 
 - **Database tests** need `DATABASE_URL` in the environment (the tasks don't read `.env`). Without it they are skipped locally, but fail in CI (where `CI` is set).
+- **Full-stack e2e:** `e2e:fullstack` starts its own Postgres container, the Go API (fake embedder, test signup allowlist) and Vite on free ports, and removes what it started. It needs Docker, Go and Node, and no database of yours. Pin a port with `E2E_WEB_PORT`, `E2E_API_PORT` or `E2E_DB_PORT`. Tests live in `frontend/e2e-fullstack/`; each signs up its own account (`accounts.ts`).
 - **Race detector:** in CI, `backend:test` also enables Go's race detector. It is off locally because it needs cgo and a C compiler.
 - **Docker:** the `docker` tasks, and so `task ci`, need a running Docker daemon. `docker:smoke` also needs a database: by default the one from `docker compose up -d`, or set `SMOKE_DATABASE_URL`.
 

@@ -2,6 +2,12 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-25: a plain match on the posting page (ticket #81)
+
+The posting page shows its match between the actions and the text: progress, score and word, match reasons with their cited lines, and gaps. It uses existing components, colours and tokens only. Its real design is ticket #82.
+
+- **Trial result:** a match from the fake model says that it isn't a real judgement.
+
 ## 2026-12-25: job posting pages (ticket #79)
 
 The reader can save job postings: a list, a page for each, and a form to add and correct. No colour or token changed. Details in [README.md](README.md#job-posting-pages).

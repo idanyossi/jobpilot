@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/config"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
+	"github.com/idanyossi/jobpilot/backend/internal/rag"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 )
 
@@ -60,10 +62,15 @@ func run(log *slog.Logger) error {
 		log.Warn("JOBPILOT_COOKIE_SECURE is false: the session cookie can travel over plain http; use this only for local development")
 	}
 
+	lines := experience.NewStore(pool)
+	// Real embedders come with their own tickets (#61, #63).
+	log.Warn("using the fake embedder: its vectors carry no meaning")
+	worker := experience.NewWorker(lines, rag.FakeEmbedder{}, experience.WorkerOptions{Logger: log})
+
 	handler, err := server.New(server.Deps{
 		DB:           pool,
 		Auth:         accounts,
-		Experience:   experience.NewStore(pool),
+		Experience:   lines,
 		Logger:       log,
 		CORSOrigins:  cfg.CORSOrigins,
 		CookieSecure: cfg.CookieSecure,
@@ -77,6 +84,16 @@ func run(log *slog.Logger) error {
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+
+	// The embedding worker runs beside the server until ctx is cancelled.
+	// However run returns, it stops the worker and waits for it before the
+	// deferred pool.Close above takes the database away.
+	var background sync.WaitGroup
+	background.Go(func() { worker.Run(ctx) })
+	defer func() {
+		stop()
+		background.Wait()
+	}()
 
 	errCh := make(chan error, 1)
 	go func() {

@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
 import { apiError, fakeApi, signedInAs, type Reply } from '../../../test/fake-api'
 import { renderApp } from '../../../test/render-app'
 import type { DocumentSummary, ExperienceDocument, ExperienceLine } from './experienceApi'
+import { REFRESH_MS } from './useLoad'
 
 // The Experience pages, driven as a signed-in reader would, against a fake
 // API (see src/test/fake-api.ts). All data is made up.
@@ -373,6 +374,205 @@ test('a document that doesn’t exist, or isn’t yours, is not found', async ()
   expect(await screen.findByRole('heading', { level: 1, name: 'Document not found' })).toBeVisible()
   await user.click(main().getByRole('link', { name: 'All experience' }))
   expect(window.location.pathname).toBe('/app/experience')
+})
+
+// ------------------------------------------------------------------ processing
+
+const REASON = 'The local model isn’t running. Start it, then try again.'
+
+/** The resume with its lines in the given statuses, in order. */
+function resumeWith(...statuses: ExperienceLine['status'][]): ExperienceDocument {
+  const count = (status: string) => statuses.filter((s) => s === status).length
+  return {
+    ...RESUME,
+    lineStatus: {
+      pending: count('pending'),
+      embedded: count('embedded'),
+      failed: count('failed'),
+    },
+    lines: RESUME.lines.map((l, i) => ({
+      ...l,
+      status: statuses[i],
+      ...(statuses[i] === 'failed' && { failure: REASON }),
+    })),
+  }
+}
+
+const WAITING = resumeWith('pending', 'pending', 'pending')
+const PARTLY = resumeWith('embedded', 'embedded', 'pending')
+const DONE = resumeWith('embedded', 'embedded', 'embedded')
+const FAILED = resumeWith('embedded', 'failed', 'failed')
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+/** Puts the page's refresh timer under the test's control. */
+const holdTimers = () => vi.useFakeTimers({ shouldAdvanceTime: true })
+
+/** Lets the time until the page's next refresh pass at once. */
+const nextRefresh = () => act(() => vi.advanceTimersByTimeAsync(REFRESH_MS))
+
+test('a document’s page follows its lines until they are processed, and says when they are', async () => {
+  holdTimers()
+  let current = WAITING
+  const api = fakeApi({
+    ...SESSION,
+    'GET /api/experience/documents/7': () => ok({ document: current }),
+  })
+  renderApp('/app/experience/7')
+  expect(await screen.findByText(/3 lines, all waiting to be processed\./)).toBeVisible()
+
+  current = PARTLY
+  await nextRefresh()
+  expect(main().getByText(/3 lines: 2 processed, 1 waiting to be processed\./)).toBeVisible()
+  // The count on the way isn't announced, only the outcome.
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+
+  current = DONE
+  await nextRefresh()
+  expect(main().getByText(/3 lines, all processed\./)).toBeVisible()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '“Resume, backend roles”: all 3 lines are processed.',
+  )
+  expect(main().queryByText('waiting to be processed')).not.toBeInTheDocument()
+
+  // Nothing is waiting any more, so the page stops asking.
+  const asked = api.calls.length
+  await nextRefresh()
+  await nextRefresh()
+  expect(api.calls).toHaveLength(asked)
+})
+
+test('a page opened after processing has nothing to announce', async () => {
+  fakeApi({ ...SESSION, 'GET /api/experience/documents/7': ok({ document: DONE }) })
+  renderApp('/app/experience/7')
+
+  expect(await screen.findByText(/3 lines, all processed\./)).toBeVisible()
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+})
+
+test('failed lines say why, and can be processed again', async () => {
+  holdTimers()
+  let current = WAITING
+  const api = fakeApi({
+    ...SESSION,
+    'GET /api/experience/documents/7': () => ok({ document: current }),
+    'POST /api/experience/documents/7/retry': () => {
+      current = resumeWith('embedded', 'pending', 'pending')
+      return ok({ document: current })
+    },
+  })
+  const { user } = renderApp('/app/experience/7')
+  await screen.findByText(/all waiting to be processed/)
+  current = FAILED
+  await nextRefresh()
+
+  expect(main().getByText(/3 lines: 1 processed, 2 couldn’t be processed\./)).toBeVisible()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '“Resume, backend roles”: 2 of 3 lines couldn’t be processed.',
+  )
+  // The reason once, not once per line; and each failed line says so in words.
+  expect(main().getByText(REASON)).toBeVisible()
+  expect(
+    main()
+      .getAllByRole('listitem')
+      .map((li) => li.textContent),
+  ).toEqual([
+    'Cut checkout API latency from 900 ms to 180 ms.',
+    'Led a team of 4 engineers.Couldn’t be processed',
+    'Go, PostgreSQLCouldn’t be processed',
+  ])
+
+  await user.click(main().getByRole('button', { name: 'Process again: Resume, backend roles' }))
+
+  const progress = await screen.findByText(/3 lines: 1 processed, 2 waiting to be processed\./)
+  // The button is gone, so focus moves to the sentence that took its place.
+  await waitFor(() => expect(progress).toHaveFocus())
+  expect(main().queryByRole('button', { name: /Process again/ })).not.toBeInTheDocument()
+  expect(main().queryByText(REASON)).not.toBeInTheDocument()
+  expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(1)
+
+  current = DONE
+  await nextRefresh()
+  expect(screen.getByRole('status')).toHaveTextContent('all 3 lines are processed.')
+})
+
+test('when “Process again” doesn’t get through, the page says so and keeps the button', async () => {
+  fakeApi({
+    ...SESSION,
+    'GET /api/experience/documents/7': ok({ document: FAILED }),
+    'POST /api/experience/documents/7/retry': apiError(500, 'internal', 'Something went wrong.'),
+  })
+  const { user } = renderApp('/app/experience/7')
+
+  await user.click(await screen.findByRole('button', { name: /Process again/ }))
+
+  expect(await main().findByRole('alert')).toHaveTextContent(
+    'JobPilot didn’t answer. Check your connection and try again.',
+  )
+  expect(main().getByRole('button', { name: /Process again/ })).toHaveFocus()
+})
+
+test('a refresh that fails keeps the page and tries again', async () => {
+  holdTimers()
+  let answer: () => Reply = () => ok({ document: WAITING })
+  fakeApi({ ...SESSION, 'GET /api/experience/documents/7': () => answer() })
+  renderApp('/app/experience/7')
+  await screen.findByText(/all waiting to be processed/)
+
+  answer = () => apiError(503, 'internal', 'Down.')
+  await nextRefresh()
+  expect(main().getByText(/3 lines, all waiting to be processed\./)).toBeVisible()
+
+  answer = () => ok({ document: DONE })
+  await nextRefresh()
+  expect(main().getByText(/3 lines, all processed\./)).toBeVisible()
+})
+
+test('a session that ends while lines are processed is sent back through login', async () => {
+  holdTimers()
+  let answer: () => Reply = () => ok({ document: WAITING })
+  fakeApi({ ...SESSION, 'GET /api/experience/documents/7': () => answer() })
+  renderApp('/app/experience/7')
+  await screen.findByText(/all waiting to be processed/)
+
+  answer = () => apiError(401, 'not_signed_in', 'You’re not logged in.')
+  await nextRefresh()
+
+  expect(main().getByRole('link', { name: 'Log in again' })).toBeVisible()
+})
+
+test('the list follows every document, and can process failed lines again', async () => {
+  holdTimers()
+  let documents = [PROJECT, summary(FAILED)]
+  fakeApi({
+    ...SESSION,
+    'GET /api/experience/documents': () => ok({ documents }),
+    'POST /api/experience/documents/7/retry': () => {
+      documents = [documents[0], summary(PARTLY)]
+      return ok({ document: PARTLY })
+    },
+  })
+  const { user } = renderApp('/app/experience')
+  const list = within(await screen.findByRole('region', { name: 'Your documents' }))
+  expect(list.getAllByRole('listitem')[1]).toHaveTextContent(
+    '3 lines: 1 processed, 2 couldn’t be processed.',
+  )
+
+  documents = [{ ...PROJECT, lineStatus: { pending: 0, embedded: 1, failed: 0 } }, documents[1]]
+  await nextRefresh()
+  expect(list.getAllByRole('listitem')[0]).toHaveTextContent('1 line, processed.')
+  expect(screen.getByRole('status')).toHaveTextContent('“Pantry Planner”: its line is processed.')
+
+  await user.click(list.getByRole('button', { name: 'Process again: Resume, backend roles' }))
+  expect(await list.findByText('3 lines: 2 processed, 1 waiting to be processed.')).toHaveFocus()
+
+  documents = [documents[0], summary(DONE)]
+  await nextRefresh()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '“Resume, backend roles”: all 3 lines are processed.',
+  )
 })
 
 test('the Experience pages never say “chunk”', async () => {

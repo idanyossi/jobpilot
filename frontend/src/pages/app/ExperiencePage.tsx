@@ -6,8 +6,9 @@ import TextLink from '../../components/TextLink'
 import AppPage from './AppPage'
 import { DOCUMENTS, type DocumentSummary } from './experience/experienceApi'
 import LoadProblem from './experience/LoadProblem'
+import Progress, { ProcessingNews } from './experience/Progress'
 import { useLoad } from './experience/useLoad'
-import { documentDates, linesProgress } from './experience/wording'
+import { documentDates } from './experience/wording'
 
 /** What a page that sent the reader here wants said (see DocumentPage). */
 export type ListNotice = { deleted?: string }
@@ -17,7 +18,9 @@ export type ListNotice = { deleted?: string }
  * way to add one. Each opens on its own page.
  */
 export default function ExperiencePage() {
-  const [load, retry] = useLoad<{ documents: DocumentSummary[] }>(DOCUMENTS)
+  const [load, retry, update] = useLoad<{ documents: DocumentSummary[] }>(DOCUMENTS, {
+    refreshWhile: ({ documents }) => documents.some((doc) => doc.lineStatus.pending > 0),
+  })
   const notice = (useLocation().state as ListNotice | null)?.deleted
   const listHeading = useId()
   const docs = load.status === 'loaded' ? load.data.documents : undefined
@@ -30,9 +33,10 @@ export default function ExperiencePage() {
       </p>
 
       {/* Kept mounted, so what appears in it is announced. */}
-      <div role="status" className="not-empty:mt-6">
+      <div role="status" aria-atomic="false" className="has-[p:not(.sr-only)]:mt-6">
         {load.status === 'loading' && <p>Loading your experience…</p>}
         {load.status === 'loaded' && notice && <p>Deleted “{notice}”.</p>}
+        <ProcessingNews docs={docs ?? []} />
       </div>
 
       {load.status === 'failed' && <LoadProblem error={load.error} retry={retry} />}
@@ -57,7 +61,13 @@ export default function ExperiencePage() {
                     {doc.title}
                   </TextLink>
                   <p className="text-small text-graphite">{documentDates(doc)}</p>
-                  <p className="text-small text-graphite">{linesProgress(doc)}</p>
+                  <Progress
+                    doc={doc}
+                    onRetried={(retried) =>
+                      update({ documents: docs.map((d) => (d.id === retried.id ? retried : d)) })
+                    }
+                    className="text-small text-graphite"
+                  />
                 </li>
               ))}
             </ul>

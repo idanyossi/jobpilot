@@ -39,7 +39,10 @@ export function useFormFeedback<Field extends string>(order: readonly Field[]) {
         { [field]: (error as ApiError).message } as Partial<Record<Field, string>>,
         form,
       )
-    const problem = error instanceof ApiError && error.status < 500 ? error.message : UNREACHABLE
+    const problem =
+      error instanceof ApiError && (error.status < 500 || error.code === 'provider_unavailable')
+        ? error.message
+        : UNREACHABLE
     setResult((last) => ({ attempt: (last?.attempt ?? 0) + 1, problem }))
   }
 

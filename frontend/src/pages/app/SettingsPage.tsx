@@ -1,4 +1,5 @@
 import AppPage from './AppPage'
+import AiKey from './settings/AiKey'
 import ChangePassword from './settings/ChangePassword'
 import DeleteAccount from './settings/DeleteAccount'
 import SettingsSection from './settings/SettingsSection'
@@ -15,7 +16,9 @@ export default function SettingsPage() {
         <SettingsSection heading="Change password">
           <ChangePassword />
         </SettingsSection>
-        {/* #57 (Your AI key) adds its SettingsSection here, above Delete account. */}
+        <SettingsSection heading="Your AI key">
+          <AiKey />
+        </SettingsSection>
         <SettingsSection heading="Delete account">
           <DeleteAccount />
         </SettingsSection>

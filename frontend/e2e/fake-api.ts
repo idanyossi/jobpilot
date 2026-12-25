@@ -72,6 +72,7 @@ const RESULTS = [
 /** Answers the page's API calls as the Go API would. Call before `page.goto`. */
 export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Options = {}) {
   const user = signedInAs ? { email: signedInAs } : null
+  let aiKey: Record<string, unknown> = { configured: false }
   await page.route('**/api/**', (route) => {
     const { pathname } = new URL(route.request().url())
     const json = (status: number, body: unknown) =>
@@ -104,6 +105,31 @@ export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Optio
         }
         return route.fulfill({ status: 204 })
       }
+      case 'GET /api/account/ai-key':
+        return json(200, aiKey)
+      case 'PUT /api/account/ai-key': {
+        // Made-up keys: one starting "bad" is refused, one starting "slow" can't be checked.
+        const { key } = route.request().postDataJSON() as { key: string }
+        if (key.startsWith('bad')) {
+          return json(422, {
+            code: 'key_rejected',
+            error:
+              'OpenAI didn’t accept this key. Check that you copied all of it, and that it’s still active.',
+          })
+        }
+        if (key.startsWith('slow')) {
+          return json(502, {
+            code: 'provider_unavailable',
+            error:
+              'We couldn’t reach OpenAI to check the key, so it wasn’t saved. Try again in a moment.',
+          })
+        }
+        aiKey = { configured: true, provider: 'openai', hint: `…${key.slice(-4)}` }
+        return json(200, aiKey)
+      }
+      case 'DELETE /api/account/ai-key':
+        aiKey = { configured: false }
+        return route.fulfill({ status: 204 })
       case 'GET /api/experience/documents':
         return json(200, { documents: [SUMMARY] })
       case 'GET /api/experience/documents/1':

@@ -77,3 +77,74 @@ test('deleting an account lands on the home page with the confirmation', async (
     page.getByRole('status').filter({ hasText: 'Your account is deleted.' }),
   ).toBeVisible()
 })
+
+// ------------------------------------------------------------------ AI key
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the AI key section has no axe violations and no overflow at 375px, empty, refused and saved (${scheme})`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'axe scan runs in Chromium only')
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 375, height: 812 })
+    await open(page)
+
+    const form = page.getByRole('form', { name: 'Your AI key' })
+    await expect(form).toBeVisible()
+    expect(await axe(page)).toEqual([])
+
+    await form.getByLabel('OpenAI API key').fill('bad-key-0123456789-WXYZ')
+    await form.getByRole('button', { name: 'Save key' }).click()
+    await expect(form.getByLabel('OpenAI API key')).toHaveAttribute('aria-invalid', 'true')
+    expect(await axe(page)).toEqual([])
+    expect(await overflow(page)).toBe(0)
+
+    await form.getByLabel('OpenAI API key').fill('slow-key-0123456789-WXYZ')
+    await form.getByRole('button', { name: 'Save key' }).click()
+    await expect(page.getByText('We couldn’t reach OpenAI')).toBeVisible()
+    expect(await axe(page)).toEqual([])
+
+    await form.getByLabel('OpenAI API key').fill('demo-key-0123456789-WXYZ')
+    await form.getByRole('button', { name: 'Save key' }).click()
+    await expect(page.getByText('OpenAI key saved, ending …WXYZ')).toBeVisible()
+    expect(await axe(page)).toEqual([])
+    expect(await overflow(page)).toBe(0)
+  })
+}
+
+test('the AI key can be saved, replaced and removed from the keyboard alone', async ({ page }) => {
+  await open(page)
+  const field = page.getByLabel('OpenAI API key')
+  await field.focus()
+  await page.keyboard.type('demo-key-0123456789-WXYZ')
+  await page.keyboard.press('Enter')
+  const saved = page.getByText('OpenAI key saved, ending …WXYZ')
+  await expect(saved).toBeFocused()
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Replace key' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('New OpenAI API key')).toBeFocused()
+  await page.keyboard.type('demo-key-9876543210-LMNO')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('OpenAI key saved, ending …LMNO')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Remove key' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('OpenAI API key')).toBeFocused()
+  await expect(page.getByRole('status').filter({ hasText: 'Key removed' })).toBeVisible()
+})
+
+test('the key is never kept in the browser’s storage', async ({ page }) => {
+  await open(page)
+  const form = page.getByRole('form', { name: 'Your AI key' })
+  await form.getByLabel('OpenAI API key').fill('demo-key-0123456789-WXYZ')
+  await form.getByRole('button', { name: 'Save key' }).click()
+  await expect(page.getByText('OpenAI key saved, ending …WXYZ')).toBeVisible()
+  const kept = await page.evaluate(() =>
+    JSON.stringify({ ...localStorage, ...sessionStorage, cookie: document.cookie }),
+  )
+  expect(kept).not.toContain('0123456789')
+  expect(await page.content()).not.toContain('0123456789')
+})

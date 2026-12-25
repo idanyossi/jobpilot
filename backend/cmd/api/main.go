@@ -65,12 +65,16 @@ func run(log *slog.Logger) error {
 	lines := experience.NewStore(pool)
 	// Real embedders come with their own tickets (#61, #63).
 	log.Warn("using the fake embedder: its vectors carry no meaning")
-	worker := experience.NewWorker(lines, rag.FakeEmbedder{}, experience.WorkerOptions{Logger: log})
+	// One embedder for lines and searches: only vectors of the same model can
+	// be compared (ADR-0003).
+	embedder := rag.FakeEmbedder{}
+	worker := experience.NewWorker(lines, embedder, experience.WorkerOptions{Logger: log})
 
 	handler, err := server.New(server.Deps{
 		DB:           pool,
 		Auth:         accounts,
 		Experience:   lines,
+		Search:       experience.NewSearcher(lines, embedder),
 		Logger:       log,
 		CORSOrigins:  cfg.CORSOrigins,
 		CookieSecure: cfg.CookieSecure,

@@ -24,6 +24,7 @@ type Deps struct {
 	DB         Pinger
 	Auth       Authenticator
 	Experience ExperienceStore
+	Search     ExperienceSearcher
 	Logger     *slog.Logger
 	// CORSOrigins may call the API from another origin. They are also
 	// trusted by the CSRF check.
@@ -39,7 +40,7 @@ func New(d Deps) (http.Handler, error) {
 		return nil, err
 	}
 	accounts := authRoutes{auth: d.Auth, log: d.Logger, secure: d.CookieSecure}
-	experience := experienceRoutes{store: d.Experience, log: d.Logger}
+	experience := experienceRoutes{store: d.Experience, search: d.Search, log: d.Logger}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)

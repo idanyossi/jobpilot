@@ -7,6 +7,7 @@ import AppPage from './AppPage'
 import { DOCUMENTS, type DocumentSummary } from './experience/experienceApi'
 import LoadProblem from './experience/LoadProblem'
 import Progress, { ProcessingNews } from './experience/Progress'
+import SearchExperience from './experience/SearchExperience'
 import { useLoad } from './experience/useLoad'
 import { documentDates } from './experience/wording'
 
@@ -14,8 +15,8 @@ import { documentDates } from './experience/wording'
 export type ListNotice = { deleted?: string }
 
 /**
- * Where login lands: the reader's Experience documents, newest first, and the
- * way to add one. Each opens on its own page.
+ * Where login lands: the reader's Experience documents, newest first, the way
+ * to add one, and a search over their lines. Each document opens on its own page.
  */
 export default function ExperiencePage() {
   const [load, retry, update] = useLoad<{ documents: DocumentSummary[] }>(DOCUMENTS, {
@@ -48,6 +49,7 @@ export default function ExperiencePage() {
           <ButtonLink to="/app/experience/new" className="mt-8">
             Add an experience document
           </ButtonLink>
+          <SearchExperience docs={docs} />
           <section aria-labelledby={listHeading} className="mt-12">
             <h2 id={listHeading}>Your documents</h2>
             <ul className="mt-6 max-w-prose border-t border-rule">
@@ -86,7 +88,7 @@ function EmptyState() {
       <h2 id={heading}>No experience yet</h2>
       <p className="mt-4">
         Start with your resume. Paste its text, or upload it as a .txt or .md file. You’ll see the
-        lines JobPilot found in it before anything uses them.
+        lines JobPilot found in it, and once they’re processed you can search them here.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <ButtonLink to="/app/experience/new">Add your resume</ButtonLink>

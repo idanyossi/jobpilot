@@ -55,7 +55,7 @@ Paste or upload → store the document → split it into Experience lines (one p
 The last two steps run in the background (#59). The queue is the `experience_lines` table itself: a line with status `pending` is waiting. A worker:
 
 1. **Claims** up to 32 of one user's waiting lines with `FOR UPDATE SKIP LOCKED`, by writing a random token and a five-minute deadline on them. Workers claiming at the same moment get different lines and never wait for each other.
-2. **Embeds** them through the `Embedder` interface, holding no transaction, so a slow model never blocks replacing or deleting a document.
+2. **Embeds** them through the `Embedder` interface (chosen by `JOBPILOT_EMBEDDER`; `internal/embedders` is the one place that names providers), holding no transaction, so a slow model never blocks replacing or deleting a document.
 3. **Stores** the vectors with the model's name, or a failure reason for the user, only on lines that still carry its token.
 
 A crashed worker's lines become claimable when the deadline passes; a worker that is shut down gives its lines back at once. Failed lines wait for the user to press "Process again" (`POST /api/experience/documents/{id}/retry`). Adding, replacing or retrying wakes the worker; it also looks every 30 seconds. `Worker.Drain` processes everything waiting and returns; the loop and the tests both use it.

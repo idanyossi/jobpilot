@@ -87,3 +87,28 @@ func TestASlowProviderTimesOutAsUnavailable(t *testing.T) {
 		t.Fatalf("err %v after %v", err, time.Since(start))
 	}
 }
+
+func TestARestrictedKeyThatCannotListModelsButCanEmbedIsAccepted(t *testing.T) {
+	var embedded bool
+	err := verifyAgainst(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/models":
+			w.WriteHeader(http.StatusForbidden)
+		case "/v1/embeddings":
+			embedded = r.Method == http.MethodPost && r.Header.Get("Authorization") == "Bearer "+madeUpKey
+			_, _ = w.Write([]byte(`{"data":[]}`))
+		}
+	}, nil)
+	if err != nil || !embedded {
+		t.Fatalf("err %v, embedded %v", err, embedded)
+	}
+}
+
+func TestAKeyRefusedEverywhereIsRejected(t *testing.T) {
+	err := verifyAgainst(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}, nil)
+	if !errors.Is(err, aikey.ErrRejected) {
+		t.Fatalf("err = %v", err)
+	}
+}

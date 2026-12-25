@@ -117,3 +117,15 @@ func TestLoadRateLimits(t *testing.T) {
 		t.Fatalf("expected errors for both bad values, got %v", err)
 	}
 }
+
+func TestLoadEmbedder(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("JOBPILOT_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	for set, want := range map[string]string{"": "fake", "openai": "openai", " OpenAI ": "openai"} {
+		t.Setenv("JOBPILOT_EMBEDDER", set)
+		cfg, err := Load()
+		if err != nil || cfg.Embedder != want {
+			t.Errorf("JOBPILOT_EMBEDDER=%q: got %q, %v; want %q", set, cfg.Embedder, err, want)
+		}
+	}
+}

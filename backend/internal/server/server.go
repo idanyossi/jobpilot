@@ -25,6 +25,7 @@ type Deps struct {
 	Auth       Authenticator
 	Experience ExperienceStore
 	Search     ExperienceSearcher
+	AIKey      KeyStore
 	Logger     *slog.Logger
 	// CORSOrigins may call the API from another origin. They are also
 	// trusted by the CSRF check.
@@ -40,6 +41,7 @@ func New(d Deps) (http.Handler, error) {
 		return nil, err
 	}
 	accounts := authRoutes{auth: d.Auth, log: d.Logger, secure: d.CookieSecure}
+	aiKey := keyRoutes{store: d.AIKey, log: accounts}
 	experience := experienceRoutes{store: d.Experience, search: d.Search, log: d.Logger}
 
 	r := chi.NewRouter()
@@ -72,6 +74,7 @@ func New(d Deps) (http.Handler, error) {
 			r.Group(func(r chi.Router) {
 				r.Use(requireUser)
 				accounts.mountAccount(r)
+				aiKey.mount(r)
 				experience.mount(r)
 			})
 		})

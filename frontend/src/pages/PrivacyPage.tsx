@@ -22,8 +22,8 @@ export default function PrivacyPage() {
         In short: visiting the site collects no personal data, and it runs no analytics. If you have
         an account, JobPilot keeps your email address, a hash of your password and your login
         sessions, and sets one cookie that keeps you logged in. If you save experience documents,
-        such as a resume, it keeps their text too, and you can delete the account, and with it all
-        of this, from Settings.
+        such as a resume, it keeps their text too, and if you save an AI key it keeps that,
+        encrypted. You can delete the account, and with it all of this, from Settings.
       </p>
 
       <h2>Who runs JobPilot</h2>
@@ -110,6 +110,40 @@ export default function PrivacyPage() {
         the old lines and their vectors and makes new ones.
       </p>
 
+      <h2>Your AI key</h2>
+      <p>
+        In Settings you can save your own AI key, for now an OpenAI API key. It is optional: without
+        one, nothing here changes. If you save one, JobPilot stores:
+      </p>
+      <ul>
+        <li>
+          the key, encrypted with AES-256-GCM under a secret held by JobPilot’s server and tied to
+          your account, so a copy of the stored value can’t be read without that secret
+        </li>
+        <li>
+          the provider it belongs to (OpenAI) and its last four characters, so you can recognise it.
+        </li>
+      </ul>
+      <p>
+        The page and the server’s answers show only the provider and those four characters, never
+        the key, and the key is kept out of the server’s logs. It is kept in your browser only while
+        you type it into the form, and is not saved in your browser’s storage.
+      </p>
+      <p>
+        When you save a key, JobPilot sends it to OpenAI in one test request that lists the models
+        your key can use, which costs nothing, to check that OpenAI accepts it. A key OpenAI refuses
+        is not saved. This is the only time the key leaves JobPilot’s server for now. OpenAI
+        receives the key and the server’s network address, and handles them under its own terms and
+        privacy policy. The legal basis is the performance of a contract with you (GDPR Article
+        6(1)(b)): the key is what lets JobPilot work on your behalf with your own provider account.
+        [Before the key is used for anything else, such as turning your experience lines into
+        vectors, this policy will say so and say what is sent to OpenAI.]
+      </p>
+      <p>
+        You can replace the key or remove it at any time in Settings. Removing it deletes the stored
+        key and its hint at once, and so does deleting your account.
+      </p>
+
       <h2>Deleting your account</h2>
       <p>
         You can delete your account yourself, in Settings, by typing a confirmation and your
@@ -151,10 +185,10 @@ export default function PrivacyPage() {
       <h2>What comes later</h2>
       <p>
         Match scores, tailored resumes and application tracking will need more personal data: the
-        job postings you save, a key for the AI provider you choose, and read-only access to your
-        Gmail. None of it is collected yet. Before it is, this policy will be updated to say what is
-        collected and why, the legal basis, who receives it, how long it is kept, and whether you
-        are required to provide it, as GDPR and Amendment 13 require.
+        job postings you save, and read-only access to your Gmail. None of it is collected yet.
+        Before it is, this policy will be updated to say what is collected and why, the legal basis,
+        who receives it, how long it is kept, and whether you are required to provide it, as GDPR
+        and Amendment 13 require.
       </p>
 
       <h2>Your rights</h2>

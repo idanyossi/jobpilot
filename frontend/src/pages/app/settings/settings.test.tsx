@@ -9,11 +9,19 @@ const SESSION = { 'GET /api/auth/session': signedInAs('noa@example.com') }
 const PASSWORD = '/api/account/password'
 const DELETE = '/api/account/delete'
 
+/** The status area of the Change password section. */
+const passwordStatus = () =>
+  within(screen.getByRole('region', { name: 'Change password' })).getByRole('status')
+
 test('the page has a section for each setting, and delete comes last', async () => {
   fakeApi(SESSION)
   renderApp('/app/settings')
   const headings = await screen.findAllByRole('heading', { level: 2 })
-  expect(headings.map((h) => h.textContent)).toEqual(['Change password', 'Delete account'])
+  expect(headings.map((h) => h.textContent)).toEqual([
+    'Change password',
+    'Your AI key',
+    'Delete account',
+  ])
 })
 
 // ----------------------------------------------------------- change password
@@ -28,7 +36,7 @@ test('changing the password sends both passwords, then says what happened', asyn
   await user.click(form.getByRole('button', { name: 'Change password' }))
 
   await waitFor(() =>
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(passwordStatus()).toHaveTextContent(
       'Password changed. Every other device you were logged in on is now logged out.',
     ),
   )
@@ -52,9 +60,7 @@ test('an empty or too short password is refused at its field, without asking the
   expect(current).toHaveFocus()
   expect(current).toBeInvalid()
   expect(current).toHaveAccessibleDescription('Enter your current password.')
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Enter your current password. Enter a password.',
-  )
+  expect(passwordStatus()).toHaveTextContent('Enter your current password. Enter a password.')
 
   await user.type(current, 'the old one')
   await user.type(form.getByLabelText('New password'), 'short')
@@ -82,8 +88,8 @@ test('a wrong current password is said at its field and announced', async () => 
   await waitFor(() => expect(current).toHaveFocus())
   expect(current).toBeInvalid()
   expect(current).toHaveAccessibleDescription('That isn’t your current password.')
-  expect(screen.getByRole('status')).toHaveTextContent('That isn’t your current password.')
-  expect(screen.getByRole('status')).not.toHaveTextContent('Password changed')
+  expect(passwordStatus()).toHaveTextContent('That isn’t your current password.')
+  expect(passwordStatus()).not.toHaveTextContent('Password changed')
 })
 
 test('a failure on the server’s side is said as a problem with the form', async () => {
@@ -96,7 +102,7 @@ test('a failure on the server’s side is said as a problem with the form', asyn
   await user.click(form.getByRole('button', { name: 'Change password' }))
 
   await waitFor(() =>
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(passwordStatus()).toHaveTextContent(
       'JobPilot didn’t answer. Check your connection and try again.',
     ),
   )

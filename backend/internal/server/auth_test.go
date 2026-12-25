@@ -17,10 +17,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/idanyossi/jobpilot/backend/internal/aikey"
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
 	"github.com/idanyossi/jobpilot/backend/internal/rag"
+	"github.com/idanyossi/jobpilot/backend/internal/secrets"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 	"github.com/idanyossi/jobpilot/backend/internal/testdb"
 )
@@ -61,6 +63,10 @@ type api struct {
 	store  *experience.Store
 	clock  *clock
 	cookie string // the session cookie's name
+	keys   *aikey.Store
+	box    *secrets.Box
+	check  *fakeProvider // what the key check answers
+	logs   *logBuffer
 }
 
 type options struct {
@@ -111,12 +117,20 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 		t.Fatal(err)
 	}
 	store := experience.NewStore(p)
+	box, err := secrets.New(bytes.Repeat([]byte{7}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider := &fakeProvider{}
+	keys := aikey.NewStore(p, box, provider)
+	logs := &logBuffer{}
 	h, err := server.New(server.Deps{
 		DB:           p,
 		Auth:         svc,
 		Experience:   store,
 		Search:       experience.NewSearcher(store, o.searchWith),
-		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+		AIKey:        keys,
+		Logger:       slog.New(slog.NewTextHandler(logs, nil)),
 		CORSOrigins:  []string{devOrigin},
 		CookieSecure: !o.insecureCookie,
 	})
@@ -129,7 +143,7 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	if o.insecureCookie {
 		name = insecureCookie
 	}
-	return &api{t: t, srv: srv, pool: p, store: store, clock: c, cookie: name}
+	return &api{t: t, srv: srv, pool: p, store: store, clock: c, cookie: name, keys: keys, box: box, check: provider, logs: logs}
 }
 
 // newEmail returns an address no other test uses, so tests can share a database.

@@ -12,11 +12,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/idanyossi/jobpilot/backend/internal/aikey"
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/config"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
 	"github.com/idanyossi/jobpilot/backend/internal/rag"
+	"github.com/idanyossi/jobpilot/backend/internal/secrets"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 )
 
@@ -62,6 +64,13 @@ func run(log *slog.Logger) error {
 		log.Warn("JOBPILOT_COOKIE_SECURE is false: the session cookie can travel over plain http; use this only for local development")
 	}
 
+	box, err := secrets.New(cfg.MasterKey)
+	if err != nil {
+		return err
+	}
+	keys := aikey.NewStore(pool, box,
+		aikey.NewOpenAIVerifier(nil, aikey.OpenAIBaseURL, 10*time.Second))
+
 	lines := experience.NewStore(pool)
 	// Real embedders come with their own tickets (#61, #63).
 	log.Warn("using the fake embedder: its vectors carry no meaning")
@@ -74,6 +83,7 @@ func run(log *slog.Logger) error {
 		DB:           pool,
 		Auth:         accounts,
 		Experience:   lines,
+		AIKey:        keys,
 		Search:       experience.NewSearcher(lines, embedder),
 		Logger:       log,
 		CORSOrigins:  cfg.CORSOrigins,

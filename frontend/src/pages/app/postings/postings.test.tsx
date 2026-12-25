@@ -141,7 +141,8 @@ test('adding a job posting sends it and opens its page', async () => {
       text: TEXT,
     },
   })
-  expect(screen.getByRole('status')).toHaveTextContent('Saved. It’s in your list now.')
+  // The page's own region; the match below has another.
+  expect(screen.getAllByRole('status')[0]).toHaveTextContent('Saved. It’s in your list now.')
 })
 
 test('the form checks each field before sending, and goes to the first to fix', async () => {
@@ -269,11 +270,15 @@ test('a posting with no link has none shown, and a link that isn’t http or htt
   expect(document.querySelector('a[href^="javascript"]')).toBeNull()
 })
 
-test('it never promises a match', async () => {
+test('the match comes between the actions and the text', async () => {
   fakeApi({ ...SESSION, 'GET /api/postings/7': ok({ posting: KETTLEBY }) })
   renderApp('/app/postings/7')
   await screen.findByRole('heading', { level: 1, name: 'Senior Backend Engineer' })
-  expect(mainEl()).not.toHaveTextContent(/match|score/i)
+  expect(
+    main()
+      .getAllByRole('region')
+      .map((r) => r.querySelector('h2')?.textContent),
+  ).toEqual(['Match', 'Text of the job posting'])
 })
 
 test('correcting a posting starts from what is saved, and saves the changes', async () => {

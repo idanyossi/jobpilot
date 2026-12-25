@@ -25,8 +25,9 @@ export default function PrivacyPage() {
         sessions, and sets one cookie that keeps you logged in, and briefly counts failed logins by
         IP address and email to stop password guessing. If you save experience documents, such as a
         resume, it keeps their text too, and the same goes for job postings you save, with the link
-        you give. If you save an AI key it keeps that, encrypted. If the installation is set to use
-        OpenAI, your lines and searches are sent to OpenAI on your own key. You can delete the
+        you give, and the match JobPilot works out between the two. If you save an AI key it keeps
+        that, encrypted. If the installation is set to use OpenAI, your lines, your searches and
+        short phrases from your job postings are sent to OpenAI on your own key. You can delete the
         account, and with it all of this, from Settings.
       </p>
 
@@ -149,11 +150,39 @@ export default function PrivacyPage() {
         or https:// are kept.
       </p>
       <p>
-        JobPilot uses this only to show you your saved job postings and let you correct or delete
-        them: the legal basis is the performance of a contract with you (GDPR Article 6(1)(b)).
-        Nothing requires you to save any. They are shown only to you, and the text of a job posting
-        is sent to no other service. You can delete a job posting at any time, and it is removed at
-        once, as is every job posting when you delete your account.
+        JobPilot uses this only to show you your saved job postings, let you correct or delete them,
+        and work out how well each one fits your experience (see “Your matches”): the legal basis is
+        the performance of a contract with you (GDPR Article 6(1)(b)). Nothing requires you to save
+        any. They are shown only to you, and the whole text of a job posting is sent to no other
+        service. You can delete a job posting at any time, and it is removed at once, as is every
+        job posting when you delete your account.
+      </p>
+
+      <h2>Your matches</h2>
+      <p>
+        When you save a job posting, JobPilot works out by itself how well it fits your experience,
+        and stores the result with the job posting: what the posting asks for, in short phrases;
+        whether your experience shows each one, with a sentence that says how and a reference to the
+        experience lines it rests on; a score from 0 to 100; the name of the model that judged it;
+        when; and codes that tell whether the texts have changed since. If it fails, JobPilot keeps
+        the reason. No copy of your lines is stored with a match. The legal basis is the performance
+        of a contract with you (GDPR Article 6(1)(b)).
+      </p>
+      <p>
+        A match is worked out automatically, by a model that can be wrong. It is information for you
+        alone: it is shown to nobody else, no employer receives it, and JobPilot decides nothing
+        about you with it.
+      </p>
+      <p>
+        This is done on the server that runs JobPilot, with one exception. If the installation is
+        set to use OpenAI, the short phrases that say what a job posting asks for are sent to OpenAI
+        on your own key, as your searches are, to find the lines that fit them.
+      </p>
+      <p>
+        Deleting an experience line, by deleting or replacing its document, removes every reference
+        to it and every sentence written about it. The score and the list of what the posting asks
+        for stay until you delete the job posting. Deleting the job posting, or your account,
+        removes the match at once.
       </p>
 
       <h2>Your AI key</h2>
@@ -197,9 +226,9 @@ export default function PrivacyPage() {
         You can delete your account yourself, in Settings, by typing a confirmation and your
         password. JobPilot then deletes, from its database and in one step: your email address, your
         password hash, all your sessions, and every experience document you added, with its lines
-        and vectors, every job posting you saved, and anything else stored under your account. It
-        can’t be undone, and it logs you out. [Backups of the database, and how long they keep a
-        deleted account: to be completed before launch.]
+        and vectors, every job posting you saved, with its match, and anything else stored under
+        your account. It can’t be undone, and it logs you out. [Backups of the database, and how
+        long they keep a deleted account: to be completed before launch.]
       </p>
 
       <h2>Limits on wrong passwords</h2>

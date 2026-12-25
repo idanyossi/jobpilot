@@ -8,6 +8,7 @@ import AppPage from '../AppPage'
 import LoadProblem from '../experience/LoadProblem'
 import { isNotFound, useLoad } from '../experience/useLoad'
 import type { PostingsNotice } from '../PostingsPage'
+import MatchSection from './MatchSection'
 import { deletePosting, postingPath, type Posting } from './postingsApi'
 import { isWebAddress, linkHost, postingDates, postingName } from './wording'
 
@@ -67,7 +68,7 @@ export default function PostingPage() {
             </ButtonLink>
             <DeletePosting posting={posting} />
           </div>
-          {/* The Match goes here, between the actions and the text (#81). */}
+          <MatchSection postingId={posting.id} />
           <PostingText text={posting.text} />
         </>
       )}
@@ -117,7 +118,7 @@ function DeletePosting({ posting }: { posting: Posting }) {
         })
       }
     >
-      The job posting and its text go. You can’t undo this.
+      The job posting, its text and its match go. You can’t undo this.
     </ConfirmDelete>
   )
 }

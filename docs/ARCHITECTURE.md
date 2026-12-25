@@ -34,6 +34,8 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 | DB | `backend/internal/db` | pgx pool + embedded SQL migrations |
 | Secrets | `backend/internal/secrets` | AES-256-GCM encryption of user API keys and OAuth tokens |
 | RAG | `backend/internal/rag` | Word-window chunker, embedding interface, and its two real embedders: `rag/ollama` (local, the default) and `rag/openai` |
+| Matching | `backend/internal/matching` | Matches: the queue (`queue.go`), its worker, the steps and prompts (`judge.go`), the score, and the fake model |
+| Language model | `backend/internal/llm`, `backend/internal/models` | The interface to a model that answers in JSON, and the one place that names providers (`JOBPILOT_MATCHER`) |
 | Experience | `backend/internal/experience` | Experience documents, the splitter that turns them into Experience lines, and the search over them (`search.go`) |
 | HTTP | `backend/internal/server` | Router, middleware, handlers |
 | Frontend | `frontend/` | Dashboard, application kanban, posting view, resume editor |
@@ -43,7 +45,9 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 - `users`: account, password hash, encrypted LLM API key
 - `documents`: user-owned Experience text (resumes and project write-ups)
 - `experience_lines`: an Experience document split into citable lines (a bullet or a short paragraph, with its section heading), each with a status (pending, embedded, failed), an `embedding vector(1024)` with the model that made it, and an HNSW index. Its pending rows are the embedding queue. Called `chunks` until #58.
-- `job_postings`: saved Job postings (company, title, optional link, pasted text). Called `jobs` until #79. A Match gets its own table (#81).
+- `job_postings`: saved Job postings (company, title, optional link, pasted text). Called `jobs` until #79. 
+- `matches`: one row per job posting, with its status (pending, ready, failed), score, model and hashes of what it was made from. Its pending rows are the match queue.
+- `match_requirements`: a match's Requirements with verdict and reason; `match_citations`: which Experience lines a reason cites, by foreign key only.
 - `applications`: one row per job posting you applied to (`job_posting_id`), with status (`applied`, `next_round`, `rejected`, `offer`, `withdrawn`)
 - `application_events`: status changes and the email that caused them (audit trail)
 
@@ -75,7 +79,22 @@ A crashed worker's lines become claimable when the deadline passes; a worker tha
 - **Privacy:** the query travels in the request's body, so it stays out of URLs and logs.
 
 ### 3. Job match
-Planned (ADR-0005). Save a posting → the LLM lists its Requirements → for each one, search the user's Experience lines → the LLM judges each Requirement **using only the lines found for it** and cites them → code checks the citations and computes the score. Requirements that nothing shows are the match's Gaps.
+Saving a posting queues its match in the same transaction (#81, ADR-0005). The `matches` table is the queue, with claims, tokens and deadlines as in flow 1, and its own goroutine, so a slow match never holds up embedding. For each match the worker, holding no transaction:
+
+1. **Lists** the posting's Requirements (at most 12) with the model. Only the posting's text is sent, not its company, title or link.
+2. **Searches** the user's 6 nearest Experience lines for each one (`Searcher.SearchAll`, one embedder call).
+3. **Judges** the Requirements in groups of four, from their own lines only. Lines carry numbers that are unique in the whole match, so a citation of another Requirement's line is caught.
+4. **Checks** each citation and computes the score in code. A posting with no Requirements is ready with no score.
+
+**Untrusted data:** the posting and the lines are JSON inside one `<data>` block. `json.Marshal` escapes `<` and `>`, so no text can close it. What the model returns is decoded strictly, capped, and stripped of control and invisible characters. An answer that doesn't fit is asked for again, three times in all (`Request.Attempt` lets a provider change its seed), then the match fails with a reason. Texts and answers never reach a log.
+
+**Waiting:** a match isn't claimed while the user has lines waiting, or has none that can be searched. That is worked out from the lines each time, not stored, so the match starts by itself: the embedding worker wakes the match worker after each batch. Lines that failed don't hold a match up. It goes ahead with the others and says how many it missed (`lines_missed`).
+
+**Changes meanwhile:** the result, or the failure, is stored only if the posting's text and the user's line IDs are what they were at the claim. Otherwise the match waits again. Locks are taken in one order: user, documents, posting, match. A correction also queues a failed match again, but leaves a ready one.
+
+**Deadlines:** one model call may take 3 minutes and a match 10; a claim lasts 12.
+
+**Deletion:** deleting a line deletes its citations, and a trigger then empties the reason written about it. A reason with no line left isn't shown.
 
 ### 4. Grounded resume bullets
 For a job, retrieve the relevant Experience lines → the LLM rewrites them as bullets. Every bullet must cite a source line. Bullets without a citation are rejected by the server.

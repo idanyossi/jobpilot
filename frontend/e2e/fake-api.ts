@@ -69,6 +69,49 @@ const RESULTS = [
   },
 ]
 
+const LONG_WORD = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft'
+// Posting 1's match, with everything the page can show about one (made up).
+const MATCH = {
+  status: 'ready',
+  score: 57,
+  model: 'fake',
+  finishedAt: '2026-12-14T10:00:00Z',
+  linesMissed: 2,
+  requirements: [
+    {
+      text: 'PostgreSQL in production',
+      mustHave: true,
+      verdict: 'shown',
+      reason: 'Your experience mentions PostgreSQL.',
+      lines: [
+        {
+          id: 901,
+          section: 'Kettleby Freight',
+          text: 'Cut checkout API latency from 900 ms to 180 ms with PostgreSQL query indexes.',
+          document: { id: 1, title: 'Resume' },
+        },
+        { id: 902, section: '', text: LONG_WORD, document: { id: 1, title: LONG_WORD } },
+      ],
+    },
+    {
+      text: 'ניסיון ב-Kafka',
+      mustHave: false,
+      verdict: 'partly_shown',
+      reason: '',
+      lines: [
+        {
+          id: 903,
+          section: 'Skills',
+          text: 'Go, PostgreSQL, Kafka',
+          document: { id: 1, title: 'Resume' },
+        },
+      ],
+    },
+    { text: 'Redis', mustHave: true, verdict: 'shown', reason: '', lines: [] },
+    { text: LONG_WORD, mustHave: true, verdict: 'not_shown', reason: '', lines: [] },
+  ],
+}
+
 // The reader's saved job postings (made up), the second long enough to check
 // wrapping and the line breaks: a long unbroken word, a long address, markup that
 // must show as text, and a link. Posting 1 is at the id the route list uses.
@@ -179,6 +222,8 @@ export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Optio
         return json(200, { document: DOCUMENT })
       case 'GET /api/postings':
         return json(200, { postings: POSTINGS })
+      case 'GET /api/postings/1/match':
+        return json(200, { match: MATCH })
       case 'GET /api/postings/1':
         return json(200, { posting: { ...POSTINGS[1], text: POSTING_TEXT } })
       case 'POST /api/experience/search': {

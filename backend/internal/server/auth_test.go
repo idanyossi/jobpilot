@@ -73,6 +73,7 @@ type options struct {
 	insecureCookie bool
 	pool           *pgxpool.Pool // default: sharedPool
 	searchWith     rag.Embedder  // default: rag.FakeEmbedder
+	limits         server.Limits // default: none; its clock is the test clock
 }
 
 var (
@@ -124,6 +125,9 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	provider := &fakeProvider{}
 	keys := aikey.NewStore(p, box, provider)
 	logs := &logBuffer{}
+	if o.limits.Now == nil {
+		o.limits.Now = c.Now
+	}
 	h, err := server.New(server.Deps{
 		DB:           p,
 		Auth:         svc,
@@ -133,6 +137,7 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 		Logger:       slog.New(slog.NewTextHandler(logs, nil)),
 		CORSOrigins:  []string{devOrigin},
 		CookieSecure: !o.insecureCookie,
+		Limits:       o.limits,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -168,6 +173,7 @@ type response struct {
 	body    map[string]any
 	raw     string
 	cookies []*http.Cookie
+	header  http.Header
 }
 
 func (r response) str(key string) string {
@@ -223,7 +229,7 @@ func (b *browser) do(method, path string, body any) response {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := response{status: res.StatusCode, raw: string(raw), cookies: res.Cookies()}
+	out := response{status: res.StatusCode, raw: string(raw), cookies: res.Cookies(), header: res.Header}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &out.body); err != nil {
 			t.Fatalf("%s %s: body is not JSON: %q", method, path, raw)

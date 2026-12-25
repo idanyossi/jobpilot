@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -26,11 +27,16 @@ type passwordChange struct {
 // caller is signed in as this user already.
 func (a authRoutes) changePassword(w http.ResponseWriter, r *http.Request) {
 	user, _ := userFrom(r.Context())
+	userKey := strconv.FormatInt(user.ID, 10)
+	if blocked(w, probe{a.limits.byUser, userKey}) {
+		return
+	}
 	var c passwordChange
 	if !readJSON(w, r, &c) {
 		return
 	}
 	err := a.auth.ChangePassword(r.Context(), user.ID, a.token(r), c.CurrentPassword, c.NewPassword)
+	a.limits.checked(userKey, err)
 	switch {
 	case errors.Is(err, auth.ErrWrongPassword):
 		writeError(w, http.StatusForbidden, "wrong_password", msgWrongPassword)
@@ -56,11 +62,16 @@ type accountDeletion struct {
 // it calls this; the password is what the server checks.
 func (a authRoutes) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	user, _ := userFrom(r.Context())
+	userKey := strconv.FormatInt(user.ID, 10)
+	if blocked(w, probe{a.limits.byUser, userKey}) {
+		return
+	}
 	var d accountDeletion
 	if !readJSON(w, r, &d) {
 		return
 	}
 	err := a.auth.DeleteAccount(r.Context(), user.ID, d.Password)
+	a.limits.checked(userKey, err)
 	switch {
 	case errors.Is(err, auth.ErrWrongPassword):
 		writeError(w, http.StatusForbidden, "wrong_password", msgWrongPassword)

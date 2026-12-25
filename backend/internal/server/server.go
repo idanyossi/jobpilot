@@ -32,6 +32,9 @@ type Deps struct {
 	CORSOrigins []string
 	// CookieSecure sets Secure on the session cookie; off only for local http.
 	CookieSecure bool
+	// Limits are the rate limits on wrong passwords. The zero value turns
+	// them off; the API's config always sets them.
+	Limits Limits
 }
 
 // New builds the HTTP handler. It fails only on a malformed CORS origin.
@@ -40,7 +43,7 @@ func New(d Deps) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	accounts := authRoutes{auth: d.Auth, log: d.Logger, secure: d.CookieSecure}
+	accounts := authRoutes{auth: d.Auth, log: d.Logger, secure: d.CookieSecure, limits: newLimiters(d.Limits)}
 	aiKey := keyRoutes{store: d.AIKey, log: accounts}
 	experience := experienceRoutes{store: d.Experience, search: d.Search, log: d.Logger}
 

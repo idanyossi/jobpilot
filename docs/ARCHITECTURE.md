@@ -81,6 +81,7 @@ OAuth refresh token (encrypted) → fetch new messages since the last sync → c
 ## Security decisions
 
 - **Accounts** (#53): passwords are hashed with argon2id (OWASP's parameters: 19 MiB, 2 passes). Signup is limited to `JOBPILOT_SIGNUP_ALLOWLIST` until the deploy milestone. Login gives one message for an unknown email and a wrong password, after the same hashing work.
+- **Rate limits** (#55, ADR-0004): failed logins and signups are limited per IP address and per email, and wrong passwords at Settings per user, in memory and checked before hashing. Over the limit the API answers 429 `too_many_attempts` with `Retry-After`. Configured with `JOBPILOT_LIMIT_*`.
 - **Sessions** are server-side: a random 130-bit token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie named `__Host-jobpilot_session`; Postgres keeps only its SHA-256 (`sessions`). They last 30 days from last use, renewed at most hourly, and logout deletes the row. Login replaces any session the browser already had.
 - **CSRF**: `SameSite=Lax`, plus Go's `http.CrossOriginProtection` on every `/api` route, which refuses a state-changing request that the browser marks as cross-origin (`Sec-Fetch-Site`, or `Origin` for older browsers). The CORS origins are its only trusted exceptions.
 

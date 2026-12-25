@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
+	"github.com/idanyossi/jobpilot/backend/internal/ratelimit"
 )
 
 // The session cookie's name. The __Host- prefix makes the browser refuse
@@ -32,6 +33,7 @@ const (
 	msgNotSignedIn        = "You’re not logged in."
 	msgBadRequest         = "The request wasn’t valid JSON with an email and a password."
 	msgWrongPassword      = "That isn’t your current password. Check it and try again." // #nosec G101 -- a message, not a credential
+	msgTooManyAttempts    = "Too many attempts. Try again in a few minutes."
 	msgInternal           = "Something went wrong on our side. Try again in a moment."
 )
 
@@ -50,6 +52,7 @@ type authRoutes struct {
 	auth   Authenticator
 	log    *slog.Logger
 	secure bool
+	limits limiters
 }
 
 func (a authRoutes) cookieName() string {
@@ -116,7 +119,18 @@ func (a authRoutes) signup(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &c) {
 		return
 	}
+	ipKey, emailKey := ratelimit.ClientKey(r), auth.NormalizeEmail(c.Email)
+	// Before the password is hashed: hashing is what an attacker would
+	// otherwise get for free.
+	if blocked(w, probe{a.limits.byIP, ipKey}, probe{a.limits.byEmail, emailKey}) {
+		return
+	}
 	user, session, err := a.auth.Signup(r.Context(), c.Email, c.Password)
+	if errors.Is(err, auth.ErrSignupRefused) || errors.Is(err, auth.ErrNotAllowed) {
+		a.limits.failed(ipKey, emailKey)
+	} else if err == nil {
+		a.limits.byEmail.Reset(emailKey)
+	}
 	switch {
 	case errors.Is(err, auth.ErrInvalidEmail):
 		writeError(w, http.StatusBadRequest, "invalid_email", msgInvalidEmail)
@@ -140,7 +154,16 @@ func (a authRoutes) login(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &c) {
 		return
 	}
+	ipKey, emailKey := ratelimit.ClientKey(r), auth.NormalizeEmail(c.Email)
+	if blocked(w, probe{a.limits.byIP, ipKey}, probe{a.limits.byEmail, emailKey}) {
+		return
+	}
 	user, session, err := a.auth.Login(r.Context(), c.Email, c.Password)
+	if errors.Is(err, auth.ErrInvalidCredentials) {
+		a.limits.failed(ipKey, emailKey)
+	} else if err == nil {
+		a.limits.byEmail.Reset(emailKey)
+	}
 	switch {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", msgInvalidCredentials)

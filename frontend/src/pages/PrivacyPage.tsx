@@ -3,7 +3,8 @@ import LegalPage from './legal/LegalPage'
 
 /**
  * Accurate to the site as it is: invite-only accounts with one session
- * cookie, and the Experience documents their owners save. Update it before
+ * cookie, the Experience documents their owners save, and the in-memory counts that
+ * limit wrong passwords. Update it before
  * that changes.
  */
 export default function PrivacyPage() {
@@ -21,9 +22,10 @@ export default function PrivacyPage() {
       <p>
         In short: visiting the site collects no personal data, and it runs no analytics. If you have
         an account, JobPilot keeps your email address, a hash of your password and your login
-        sessions, and sets one cookie that keeps you logged in. If you save experience documents,
-        such as a resume, it keeps their text too, and if you save an AI key it keeps that,
-        encrypted. You can delete the account, and with it all of this, from Settings.
+        sessions, and sets one cookie that keeps you logged in, and briefly counts failed logins by
+        IP address and email to stop password guessing. If you save experience documents, such as a
+        resume, it keeps their text too, and if you save an AI key it keeps that, encrypted. You can
+        delete the account, and with it all of this, from Settings.
       </p>
 
       <h2>Who runs JobPilot</h2>
@@ -152,6 +154,21 @@ export default function PrivacyPage() {
         and vectors, and anything else stored under your account. It can’t be undone, and it logs
         you out. [Backups of the database, and how long they keep a deleted account: to be completed
         before launch.]
+      </p>
+
+      <h2>Limits on wrong passwords</h2>
+      <p>
+        To slow down people guessing passwords, JobPilot counts failed attempts. Each failed login
+        or signup is counted against the IP address it came from (for IPv6, the first 64 bits of the
+        address, which identify one network rather than one device) and against the email address
+        typed; each wrong password at Settings is counted against your account. These counts, with
+        the time of the first failure, are kept only in the server’s memory: they are never written
+        to the database or to logs, and a restart erases them. A count is also erased after 15
+        minutes, and a successful login erases the email’s count. At most 10,000 entries of each
+        kind are kept at once, and the oldest are dropped first. Past five wrong tries for one
+        email, or twenty from one address, further attempts are refused for the rest of that window.
+        The legal basis is JobPilot’s legitimate interest in protecting accounts from being guessed
+        (GDPR Article 6(1)(f)). Nobody else receives these counts.
       </p>
 
       <h2>The one cookie</h2>

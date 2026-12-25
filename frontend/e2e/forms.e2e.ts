@@ -9,6 +9,7 @@ const FORMS = [
   { url: '/signup', name: 'Sign up', endpoint: '/api/auth/signup' },
   { url: '/login', name: 'Log in', endpoint: '/api/auth/login' },
 ]
+const LIMITED = 'Too many attempts. Try again in a few minutes.'
 const REFUSED = 'That email and password don’t match an account. Check both and try again.'
 
 async function open(page: Page, url: string) {
@@ -49,6 +50,36 @@ for (const { url, name, endpoint } of FORMS) {
       await form.getByRole('button', { name }).click()
       await expect(page.getByRole('status')).toHaveText(REFUSED)
       expect(await axe(page)).toEqual([])
+    })
+  }
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`${url}: the limit message is announced, and the page passes axe and reflows at 375px (${scheme})`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await page.setViewportSize({ width: 375, height: 812 })
+      await fakeApi(page, { auth: 'limit' })
+      await open(page, url)
+
+      const form = page.getByRole('form', { name })
+      await form.getByRole('textbox', { name: 'Email' }).fill('tal@example.com')
+      await form.getByLabel('Password').fill('long-enough-test')
+      await form.getByRole('button', { name }).click()
+      // The status region is on the page before the message arrives, so a
+      // screen reader announces it.
+      const status = page.getByRole('status')
+      await expect(status).toHaveText(LIMITED)
+      await expect(status).toBeVisible()
+      // Not a field's fault, so no field is marked.
+      await expect(form.getByLabel('Password')).not.toHaveAttribute('aria-invalid')
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+      if (browserName === 'chromium') expect(await axe(page)).toEqual([])
     })
   }
 

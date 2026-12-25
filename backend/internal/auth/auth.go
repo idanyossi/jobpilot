@@ -88,7 +88,7 @@ type Service struct {
 func NewService(db DB, opts Options) (*Service, error) {
 	allow := make(map[string]bool, len(opts.SignupAllowlist))
 	for _, email := range opts.SignupAllowlist {
-		allow[normalizeEmail(email)] = true
+		allow[NormalizeEmail(email)] = true
 	}
 	now := opts.Now
 	if now == nil {
@@ -105,7 +105,7 @@ func NewService(db DB, opts Options) (*Service, error) {
 // account signs in when the password is right; otherwise it gets
 // ErrSignupRefused, which never says the account exists.
 func (s *Service) Signup(ctx context.Context, email, password string) (User, Session, error) {
-	email = normalizeEmail(email)
+	email = NormalizeEmail(email)
 	if err := validateEmail(email); err != nil {
 		return User{}, Session{}, err
 	}
@@ -151,7 +151,7 @@ func (s *Service) Signup(ctx context.Context, email, password string) (User, Ses
 // and an unknown email both return ErrInvalidCredentials, after the same
 // amount of hashing work.
 func (s *Service) Login(ctx context.Context, email, password string) (User, Session, error) {
-	email = normalizeEmail(email)
+	email = NormalizeEmail(email)
 	if len(password) > passwordMaxLength {
 		return User{}, Session{}, ErrInvalidCredentials
 	}
@@ -321,7 +321,10 @@ func hashToken(token string) []byte {
 	return sum[:]
 }
 
-func normalizeEmail(email string) string {
+// NormalizeEmail is the form an email is stored and compared in: signup and
+// login both use it, and so does anything that must treat two spellings of an
+// address as one (the rate limits).
+func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 

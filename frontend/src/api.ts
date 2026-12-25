@@ -11,6 +11,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Said for a 429 that arrives without the API's own sentence (say, from a proxy). */
+export const TOO_MANY_ATTEMPTS = 'Too many attempts. Try again in a few minutes.'
+
 /**
  * Calls `/api{path}` with the session cookie and returns the JSON answer. A
  * non-2xx answer throws an ApiError carrying the API's `error` sentence and
@@ -24,7 +27,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   })
   const body = await res.json().catch(() => null)
   if (!res.ok) {
-    throw new ApiError(res.status, body?.error ?? res.statusText, body?.code)
+    const fallback = res.status === 429 ? TOO_MANY_ATTEMPTS : res.statusText
+    throw new ApiError(res.status, body?.error ?? fallback, body?.code)
   }
   return body as T
 }

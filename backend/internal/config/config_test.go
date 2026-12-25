@@ -138,6 +138,17 @@ func TestLoadOllamaURL(t *testing.T) {
 	}
 }
 
+func TestLoadMatcher(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("JOBPILOT_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	for set, want := range map[string]string{"": "fake", " Fake ": "fake", "other": "other"} {
+		t.Setenv("JOBPILOT_MATCHER", set)
+		if cfg, err := Load(); err != nil || cfg.Matcher != want {
+			t.Errorf("JOBPILOT_MATCHER=%q: got %q, %v; want %q", set, cfg.Matcher, err, want)
+		}
+	}
+}
+
 func TestLoadEmbedder(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x")
 	t.Setenv("JOBPILOT_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))

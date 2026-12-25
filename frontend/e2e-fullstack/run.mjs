@@ -106,6 +106,8 @@ async function main() {
       JOBPILOT_SIGNUP_ALLOWLIST: allowlist.join(','),
       // No Ollama and no AI key: vectors without meaning, made in the API.
       JOBPILOT_EMBEDDER: 'fake',
+      // No language model either: matches made by comparing words.
+      JOBPILOT_MATCHER: 'fake',
       // The test browser talks plain http to Vite.
       JOBPILOT_COOKIE_SECURE: 'false',
       // Every test signs up and logs in from this one machine, so the strict

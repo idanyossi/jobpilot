@@ -1,5 +1,6 @@
 import { formatDate } from '../experience/wording'
-import type { PostingSummary } from './postingsApi'
+import { scoreWord } from '../../landing/demo/wording'
+import type { Match, PostingSummary } from './postingsApi'
 
 // The Job postings pages' shared words. A "job posting", never a "job" or a
 // "listing" (GLOSSARY.md).
@@ -50,3 +51,26 @@ export function postingDates(posting: PostingSummary): string {
 /** "Senior Backend Engineer at Kettleby Freight". */
 export const postingName = (posting: Pick<PostingSummary, 'title' | 'company'>) =>
   `${posting.title} at ${posting.company}`
+
+/** What a match waits for, in the reader's terms. */
+export const WAITING: Record<Extract<Match, { status: 'waiting' }>['waitingFor'], string> = {
+  model:
+    'JobPilot is working out how well this job posting fits your experience. This can take a few minutes; you can leave this page.',
+  lines: 'Your experience is still being processed. The match starts by itself when that’s done.',
+  experience:
+    'There’s no match yet, because you haven’t added any experience to compare this job posting with. Once you do, the match starts by itself.',
+  failed_lines:
+    'There’s no match yet, because none of your experience lines could be processed. Process them again, and the match starts by itself.',
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** Announced when a match the reader saw in progress ends. */
+export function matchNews(match: Exclude<Match, { status: 'waiting' }>): string {
+  if (match.status === 'failed') return `This match couldn’t be worked out. ${match.failure}`
+  if (match.score === undefined) return 'The match is ready, without a score.'
+  const requirements = match.requirements ?? []
+  const gaps = requirements.filter((r) => r.verdict === 'not_shown').length
+  const reasons = requirements.filter((r) => r.verdict !== 'not_shown' && r.lines.length > 0).length
+  return `The match is ready: score ${match.score} out of 100, ${scoreWord(match.score).toLowerCase()}, ${count(reasons, 'match reason', 'match reasons')} and ${count(gaps, 'gap', 'gaps')}.`
+}

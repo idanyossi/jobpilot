@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/idanyossi/jobpilot/backend/internal/matching"
 	"github.com/idanyossi/jobpilot/backend/internal/rag"
 )
 
@@ -15,6 +16,7 @@ import (
 // adds one decides how deleting an account reaches it.
 var userTables = []string{
 	"users", "sessions", "documents", "experience_lines", "job_postings", "applications", "application_events",
+	"matches", "match_requirements", "match_citations",
 }
 
 func TestEveryTableOfUserDataIsKnownToTheDeletionTest(t *testing.T) {
@@ -52,6 +54,9 @@ func (a *api) owned(userID int64) map[string]int {
 		"job_postings":       `SELECT count(*) FROM job_postings WHERE user_id = $1`,
 		"applications":       `SELECT count(*) FROM applications WHERE user_id = $1`,
 		"application_events": `SELECT count(*) FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1`,
+		"matches":            `SELECT count(*) FROM matches WHERE user_id = $1`,
+		"match_requirements": `SELECT count(*) FROM match_requirements r JOIN matches m ON m.id = r.match_id WHERE m.user_id = $1`,
+		"match_citations":    `SELECT count(*) FROM match_citations c JOIN experience_lines l ON l.id = c.line_id WHERE l.user_id = $1`,
 	}
 	out := map[string]int{}
 	for table, q := range queries {
@@ -73,6 +78,9 @@ func TestDeletingAnAccountRemovesEverythingItOwned(t *testing.T) {
 	// still working on them.
 	embedded := doc(b.addDocument("Embedded", "resume", resume))
 	a.drain(a.worker(rag.FakeEmbedder{}, 0))
+	// A finished match with a cited line.
+	b.addMatching("- Query indexes for a checkout API")
+	a.drainMatches(matching.FakeModel{})
 	failing := &embedder{before: func(context.Context) error { return errors.New("no model") }}
 	b.addDocument("Failed", "project", bullets("Failed", 2))
 	a.drain(a.worker(failing, 0))

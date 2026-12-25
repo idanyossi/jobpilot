@@ -39,6 +39,9 @@ type WorkerOptions struct {
 	Logger    *slog.Logger     // default: slog.Default()
 	BatchSize int              // default: DefaultBatchSize
 	Now       func() time.Time // default: time.Now; tests move it by hand
+	// Settled, when set, is called each time a batch has ended, so that
+	// whoever waits for a user's lines can look again. It must not block.
+	Settled func()
 }
 
 // Worker embeds the Experience lines waiting in a Store's queue. Any number of
@@ -49,11 +52,12 @@ type Worker struct {
 	log      *slog.Logger
 	batch    int
 	now      func() time.Time
+	settled  func()
 }
 
 // NewWorker builds a Worker. Nothing happens until Run or Drain is called.
 func NewWorker(store *Store, embedder rag.Embedder, o WorkerOptions) *Worker {
-	w := &Worker{store: store, embedder: embedder, log: o.Logger, batch: o.BatchSize, now: o.Now}
+	w := &Worker{store: store, embedder: embedder, log: o.Logger, batch: o.BatchSize, now: o.Now, settled: o.Settled}
 	if w.log == nil {
 		w.log = slog.Default()
 	}
@@ -104,6 +108,9 @@ func (w *Worker) Drain(ctx context.Context) error {
 		}
 		if err := w.process(ctx, b); err != nil {
 			return err
+		}
+		if w.settled != nil {
+			w.settled()
 		}
 	}
 }

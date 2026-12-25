@@ -21,6 +21,7 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
+	"github.com/idanyossi/jobpilot/backend/internal/matching"
 	"github.com/idanyossi/jobpilot/backend/internal/postings"
 	"github.com/idanyossi/jobpilot/backend/internal/rag"
 	"github.com/idanyossi/jobpilot/backend/internal/secrets"
@@ -58,16 +59,17 @@ func (c *clock) Advance(d time.Duration) {
 }
 
 type api struct {
-	t      *testing.T
-	srv    *httptest.Server
-	pool   *pgxpool.Pool
-	store  *experience.Store
-	clock  *clock
-	cookie string // the session cookie's name
-	keys   *aikey.Store
-	box    *secrets.Box
-	check  *fakeProvider // what the key check answers
-	logs   *logBuffer
+	t       *testing.T
+	srv     *httptest.Server
+	pool    *pgxpool.Pool
+	store   *experience.Store
+	matches *matching.Store
+	clock   *clock
+	cookie  string // the session cookie's name
+	keys    *aikey.Store
+	box     *secrets.Box
+	check   *fakeProvider // what the key check answers
+	logs    *logBuffer
 }
 
 type options struct {
@@ -129,11 +131,13 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	if o.limits.Now == nil {
 		o.limits.Now = c.Now
 	}
+	matches := matching.NewStore(p, o.searchWith.Model())
 	h, err := server.New(server.Deps{
 		DB:           p,
 		Auth:         svc,
 		Experience:   store,
-		Postings:     postings.NewStore(p),
+		Postings:     postings.NewStore(p, matches),
+		Matches:      matches,
 		Search:       experience.NewSearcher(store, o.searchWith),
 		AIKey:        keys,
 		Logger:       slog.New(slog.NewTextHandler(logs, nil)),
@@ -150,7 +154,7 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	if o.insecureCookie {
 		name = insecureCookie
 	}
-	return &api{t: t, srv: srv, pool: p, store: store, clock: c, cookie: name, keys: keys, box: box, check: provider, logs: logs}
+	return &api{t: t, srv: srv, pool: p, store: store, matches: matches, clock: c, cookie: name, keys: keys, box: box, check: provider, logs: logs}
 }
 
 // newEmail returns an address no other test uses, so tests can share a database.

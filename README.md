@@ -4,7 +4,7 @@
 
 A job-search copilot. JobPilot reads your resume and the job postings you save, scores how well each one matches **your real experience**, drafts tailored resume bullets that cite where each claim comes from, and tracks your applications by reading recruiter replies in Gmail.
 
-> Status: early development. Accounts, experience documents and search by meaning work; job matching is next. See the [roadmap](docs/ARCHITECTURE.md#roadmap).
+> Status: early development. Accounts, experience documents and search by meaning work; saved job postings get a match, so far from a stand-in model that only compares words. See the [roadmap](docs/ARCHITECTURE.md#roadmap).
 
 ## Stack
 
@@ -70,6 +70,10 @@ If Ollama isn't running or the model isn't downloaded, lines are marked failed w
 ### Run without Ollama
 
 Set `JOBPILOT_EMBEDDER=fake` in `.env`. Everything works except the meaning in search. Tests, CI and the full-stack browser suite never need Ollama.
+
+### The model that works out matches
+
+`JOBPILOT_MATCHER` chooses it, separately from the embedder. For now there is only `fake`, the default: it compares words, and the posting page says its result isn't a real judgement. A local model comes with #83.
 
 ### Switch an instance to OpenAI
 
@@ -139,7 +143,7 @@ task docker:smoke    # run the image and require /api/health to answer ok
 Run them from the repo root (or any folder inside it). The frontend and e2e tasks run `npm ci` in `frontend/` first when needed.
 
 - **Database tests** need `DATABASE_URL` in the environment (the tasks don't read `.env`). Without it they are skipped locally, but fail in CI (where `CI` is set).
-- **Full-stack e2e:** `e2e:fullstack` starts its own Postgres container, the Go API (`JOBPILOT_EMBEDDER=fake`, test signup allowlist) and Vite on free ports, and removes what it started. It needs Docker, Go and Node, and no database of yours. Pin a port with `E2E_WEB_PORT`, `E2E_API_PORT` or `E2E_DB_PORT`. Tests live in `frontend/e2e-fullstack/`; each signs up its own account (`accounts.ts`).
+- **Full-stack e2e:** `e2e:fullstack` starts its own Postgres container, the Go API (`JOBPILOT_EMBEDDER=fake`, `JOBPILOT_MATCHER=fake`, test signup allowlist) and Vite on free ports, and removes what it started. It needs Docker, Go and Node, and no database of yours. Pin a port with `E2E_WEB_PORT`, `E2E_API_PORT` or `E2E_DB_PORT`. Tests live in `frontend/e2e-fullstack/`; each signs up its own account (`accounts.ts`).
 - **Race detector:** in CI, `backend:test` also enables Go's race detector. It is off locally because it needs cgo and a C compiler.
 - **Docker:** the `docker` tasks, and so `task ci`, need a running Docker daemon. `docker:smoke` also needs a database: by default the one from `docker compose up -d`, or set `SMOKE_DATABASE_URL`.
 
@@ -168,6 +172,8 @@ backend/
   internal/experience/  Experience documents and lines, the embedding queue and its worker
   internal/rag/         chunking, embedder interface (rag/ollama: the local model; rag/openai: the user's own key)
   internal/embedders/   picks the instance's embedder from JOBPILOT_EMBEDDER
+  internal/matching/    matches: queue, worker, prompts, score, fake model
+  internal/models/      picks the instance's language model from JOBPILOT_MATCHER
   internal/secrets/     AES-GCM encryption for user API keys / OAuth tokens
   internal/server/      router, middleware, handlers
 frontend/               React + TypeScript app

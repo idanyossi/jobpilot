@@ -8,6 +8,12 @@ export type Call = { method: string; path: string; body: unknown }
 
 type Handler = Reply | ((call: Call) => Reply)
 
+/** A posting's match, unless a test says otherwise: waiting, and not changing. */
+const NO_EXPERIENCE: Reply = {
+  status: 200,
+  body: { match: { status: 'waiting', waitingFor: 'experience' } },
+}
+
 /**
  * Replaces `fetch` with a fake JobPilot API, so a test drives the real app
  * against answers it chooses. Routes are keyed "METHOD /api/path". Asking who
@@ -33,7 +39,9 @@ export function fakeApi(routes: Record<string, Handler> = {}) {
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
     const call = { method, path, body }
     calls.push(call)
-    const handler = all[`${method} ${path}`]
+    const handler =
+      all[`${method} ${path}`] ??
+      (method === 'GET' && /^\/api\/postings\/\d+\/match$/.test(path) ? NO_EXPERIENCE : undefined)
     if (!handler) throw new Error(`fake API: no route for ${method} ${path}`)
     const reply = typeof handler === 'function' ? handler(call) : handler
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {

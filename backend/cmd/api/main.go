@@ -18,6 +18,8 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/embedders"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
+	"github.com/idanyossi/jobpilot/backend/internal/matching"
+	"github.com/idanyossi/jobpilot/backend/internal/models"
 	"github.com/idanyossi/jobpilot/backend/internal/postings"
 	"github.com/idanyossi/jobpilot/backend/internal/secrets"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
@@ -83,15 +85,30 @@ func run(log *slog.Logger) error {
 	if cfg.Embedder == embedders.Fake {
 		log.Warn("using the fake embedder: its vectors carry no meaning")
 	}
-	worker := experience.NewWorker(lines, embedder, experience.WorkerOptions{Logger: log})
+	search := experience.NewSearcher(lines, embedder)
+
+	model, err := models.New(cfg.Matcher)
+	if err != nil {
+		return err
+	}
+	log.Info("matcher", "name", cfg.Matcher, "model", model.Name())
+	if cfg.Matcher == models.Fake {
+		log.Warn("using the fake matcher: it compares words, and its matches are no real judgement")
+	}
+	matches := matching.NewStore(pool, embedder.Model())
+	matcher := matching.NewWorker(matches, search, model, matching.WorkerOptions{Logger: log})
+	// A match waits for its user's lines, so the matcher looks again whenever
+	// some have been embedded.
+	worker := experience.NewWorker(lines, embedder, experience.WorkerOptions{Logger: log, Settled: matches.Wake})
 
 	handler, err := server.New(server.Deps{
 		DB:           pool,
 		Auth:         accounts,
 		Experience:   lines,
-		Postings:     postings.NewStore(pool),
+		Postings:     postings.NewStore(pool, matches),
+		Matches:      matches,
 		AIKey:        keys,
-		Search:       experience.NewSearcher(lines, embedder),
+		Search:       search,
 		Logger:       log,
 		CORSOrigins:  cfg.CORSOrigins,
 		CookieSecure: cfg.CookieSecure,
@@ -113,11 +130,13 @@ func run(log *slog.Logger) error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	// The embedding worker runs beside the server until ctx is cancelled.
-	// However run returns, it stops the worker and waits for it before the
-	// deferred pool.Close above takes the database away.
+	// The two workers run beside the server until ctx is cancelled, each on
+	// its own, so a slow match never holds up embedding. However run returns,
+	// it stops them and waits for them before the deferred pool.Close above
+	// takes the database away.
 	var background sync.WaitGroup
 	background.Go(func() { worker.Run(ctx) })
+	background.Go(func() { matcher.Run(ctx) })
 	defer func() {
 		stop()
 		background.Wait()

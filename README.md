@@ -112,6 +112,7 @@ backend/
   cmd/api/              HTTP server entry point
   internal/config/      env config + .env loader
   internal/db/          pgx pool, embedded SQL migrations
+  internal/experience/  Experience documents, split into Experience lines
   internal/rag/         chunking, embedder interface
   internal/secrets/     AES-GCM encryption for user API keys / OAuth tokens
   internal/server/      router, middleware, handlers

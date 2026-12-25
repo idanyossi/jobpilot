@@ -24,6 +24,9 @@ async function open(page: Page, route: string) {
   }
   await page.goto(route)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // The app's pages show their heading while their data loads: check the
+  // page once it has loaded, not while links are still arriving.
+  await expect(page.getByRole('status').filter({ hasText: /^Loading/ })).toHaveCount(0)
 }
 
 // Like Safari by default, Playwright's WebKit tabs to form controls but not to

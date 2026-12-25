@@ -21,7 +21,7 @@ JobPilot is a job-search copilot. It reads your resume and the job postings you 
                                                    sync RAG queries, with the user's key
 ```
 
-One database holds both relational data and vectors (pgvector). That keeps ops simple and lets a single SQL query join "chunks similar to this job posting" with "chunks that belong to this user".
+One database holds both relational data and vectors (pgvector). That keeps ops simple and lets a single SQL query join "Experience lines similar to this job posting" with "Experience lines that belong to this user".
 
 ## Components
 
@@ -32,7 +32,8 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 | Config | `backend/internal/config` | Env-based config, validated at startup |
 | DB | `backend/internal/db` | pgx pool + embedded SQL migrations |
 | Secrets | `backend/internal/secrets` | AES-256-GCM encryption of user API keys and OAuth tokens |
-| RAG | `backend/internal/rag` | Text chunking, embedding interface, retrieval |
+| RAG | `backend/internal/rag` | Word-window chunker, embedding interface, retrieval |
+| Experience | `backend/internal/experience` | Experience documents, and the splitter that turns them into Experience lines |
 | HTTP | `backend/internal/server` | Router, middleware, handlers |
 | Frontend | `frontend/` | Dashboard, application kanban, posting view, resume editor |
 
@@ -40,7 +41,7 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 
 - `users`: account, password hash, encrypted LLM API key
 - `documents`: user-owned source text (resume, project write-ups, job postings)
-- `chunks`: a document split into passages, each with an `embedding vector(1536)` and an HNSW index
+- `experience_lines`: an Experience document split into citable lines (a bullet or a short paragraph, with its section heading), each with a status (pending, embedded, failed), an `embedding vector(1536)` and an HNSW index. Called `chunks` until #58.
 - `jobs`: saved job postings and their match score and match explanation
 - `applications`: one row per job you applied to, with status (`applied`, `next_round`, `rejected`, `offer`, `withdrawn`)
 - `application_events`: status changes and the email that caused them (audit trail)
@@ -48,13 +49,13 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 ## Key flows
 
 ### 1. Resume ingestion
-Upload → store the document → split into chunks → embed each chunk with the user's key → store vectors.
+Paste or upload → store the document → split it into Experience lines (one per bullet or short paragraph, tagged with its heading; the word-window chunker only for very long paragraphs) → embed each line with its heading → store vectors.
 
 ### 2. Job match
-Save a posting → embed it → retrieve the top-k resume chunks by cosine distance → the LLM scores the match **using only the retrieved chunks** and returns reasons that cite chunk IDs.
+Save a posting → embed it → retrieve the top-k Experience lines by cosine distance → the LLM scores the match **using only the retrieved lines** and returns reasons that cite line IDs.
 
 ### 3. Grounded resume bullets
-For a job, retrieve the relevant experience chunks → the LLM rewrites them as bullets. Every bullet must cite a source chunk. Bullets without a citation are rejected by the server.
+For a job, retrieve the relevant Experience lines → the LLM rewrites them as bullets. Every bullet must cite a source line. Bullets without a citation are rejected by the server.
 
 ### 4. Gmail sync (worker)
 OAuth refresh token (encrypted) → fetch new messages since the last sync → classify them (rejection / next round / other) → match each to an application → write an `application_events` row.

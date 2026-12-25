@@ -11,6 +11,38 @@ type Options = {
   auth?: 'refuse' | 'accept'
 }
 
+// The signed-in reader's one Experience document (made up), at the id the
+// route list uses (./routes.ts). Long enough to check wrapping and reflow.
+const SECTION = 'Kettleby Freight — Senior Backend Engineer, 2023–present'
+const LINES = [
+  [
+    SECTION,
+    'Cut checkout API latency from 900 ms to 180 ms with query indexes and a read-through cache.',
+  ],
+  [SECTION, 'Led a team of 4 engineers through the move from a monolith to six Go services.'],
+  ['Skills', 'Go, PostgreSQL, Kafka, Docker, Kubernetes'],
+].map(([section, text], position) => ({
+  id: 100 + position,
+  position,
+  section,
+  text,
+  status: 'pending',
+}))
+const SUMMARY = {
+  id: 1,
+  title: 'Resume, backend roles',
+  kind: 'resume',
+  createdAt: '2026-12-03T12:00:00Z',
+  updatedAt: '2026-12-03T12:00:00Z',
+  lineCount: LINES.length,
+  lineStatus: { pending: LINES.length, embedded: 0, failed: 0 },
+}
+const DOCUMENT = {
+  ...SUMMARY,
+  text: `## ${SECTION}\n- ${LINES[0].text}\n- ${LINES[1].text}\n\n## Skills\n${LINES[2].text}\n`,
+  lines: LINES,
+}
+
 /** Answers the page's API calls as the Go API would. Call before `page.goto`. */
 export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Options = {}) {
   const user = signedInAs ? { email: signedInAs } : null
@@ -34,6 +66,10 @@ export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Optio
         })
       case 'POST /api/auth/logout':
         return route.fulfill({ status: 204 })
+      case 'GET /api/experience/documents':
+        return json(200, { documents: [SUMMARY] })
+      case 'GET /api/experience/documents/1':
+        return json(200, { document: DOCUMENT })
       default:
         return json(404, { code: 'not_found', error: 'No such API route in the fake.' })
     }

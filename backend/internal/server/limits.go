@@ -1,13 +1,11 @@
 package server
 
 import (
-	"errors"
 	"math"
 	"net/http"
 	"strconv"
 	"time"
 
-	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/ratelimit"
 )
 
@@ -45,44 +43,46 @@ func newLimiters(l Limits) limiters {
 	return limiters{byIP: mk(l.IPFailures), byEmail: mk(l.EmailFailures), byUser: mk(l.UserFailures)}
 }
 
-// probe is one limit to look up and the key to look it up by.
+// probe is one limit to take an attempt from, and the key to take it by.
 type probe struct {
 	limiter *ratelimit.Limiter
 	key     string
 }
 
-// blocked answers 429 and returns true when any probe is over its limit.
-// Every limit gives the same answer, so the response never tells which one
-// was hit, or whether an email has an account.
-func blocked(w http.ResponseWriter, probes ...probe) bool {
+// held are the attempts taken by reserve, in the order of its probes.
+type held []*ratelimit.Reservation
+
+// releaseAll gives every attempt back: for a request that says nothing about
+// the password (bad input, an internal error, a cancelled request).
+func (h held) releaseAll() {
+	for _, r := range h {
+		r.Release()
+	}
+}
+
+// reserve takes one attempt from every probe's limit before the expensive
+// work starts, as one step per limit, so requests that arrive together can't
+// all pass a check made before any is counted. If any limit is spent it
+// gives back what it took, answers 429 and returns false. Every limit gives
+// the same answer, so the response never tells which one was hit, or whether
+// an email has an account.
+func reserve(w http.ResponseWriter, probes ...probe) (held, bool) {
+	var got held
 	var wait time.Duration
-	var over bool
+	var refused bool
 	for _, p := range probes {
-		if d, ok := p.limiter.Check(p.key); ok {
-			over, wait = true, max(wait, d)
+		r, d, ok := p.limiter.Reserve(p.key)
+		if !ok {
+			refused, wait = true, max(wait, d)
+			continue
 		}
+		got = append(got, r)
 	}
-	if !over {
-		return false
+	if refused {
+		got.releaseAll()
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", msgTooManyAttempts)
+		return nil, false
 	}
-	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-	writeError(w, http.StatusTooManyRequests, "too_many_attempts", msgTooManyAttempts)
-	return true
-}
-
-// failed counts one failed sign-in against an address and an email.
-func (l limiters) failed(ipKey, emailKey string) {
-	l.byIP.Fail(ipKey)
-	l.byEmail.Fail(emailKey)
-}
-
-// checked counts a wrong password at a Settings endpoint against the user,
-// and forgets earlier ones when the password was right.
-func (l limiters) checked(userKey string, err error) {
-	switch {
-	case errors.Is(err, auth.ErrWrongPassword):
-		l.byUser.Fail(userKey)
-	case err == nil:
-		l.byUser.Reset(userKey)
-	}
+	return got, true
 }

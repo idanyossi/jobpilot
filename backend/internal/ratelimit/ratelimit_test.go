@@ -16,61 +16,109 @@ func newTest(failures, keys int) (*Limiter, *clock) {
 	return New(Options{Max: failures, Window: time.Minute, MaxKeys: keys, Now: c.Now}), c
 }
 
-func TestBlocksAtMaxAndReopensAfterWindow(t *testing.T) {
+func TestReserveRefusesAtMaxAndReopensAfterWindow(t *testing.T) {
 	l, c := newTest(2, 10)
-	l.Fail("a")
-	if _, blocked := l.Check("a"); blocked {
-		t.Fatal("blocked after one failure")
+	for range 2 {
+		if _, _, ok := l.Reserve("a"); !ok {
+			t.Fatal("refused before the limit")
+		}
+		c.now = c.now.Add(10 * time.Second)
 	}
-	c.now = c.now.Add(20 * time.Second)
-	l.Fail("a")
-	wait, blocked := l.Check("a")
-	if !blocked || wait != 40*time.Second {
-		t.Fatalf("Check = %v, %v; want blocked for 40s", wait, blocked)
+	_, wait, ok := l.Reserve("a")
+	if ok || wait != 40*time.Second {
+		t.Fatalf("Reserve = %v, %v; want refused for 40s", wait, ok)
 	}
-	if _, blocked := l.Check("b"); blocked {
-		t.Fatal("another key is blocked")
+	if _, _, ok := l.Reserve("b"); !ok {
+		t.Fatal("another key is refused")
 	}
 	c.now = c.now.Add(40 * time.Second)
-	if _, blocked := l.Check("a"); blocked {
-		t.Fatal("still blocked after the window")
+	if _, _, ok := l.Reserve("a"); !ok {
+		t.Fatal("still refused after the window")
 	}
+}
+
+func TestReleaseGivesTheAttemptBack(t *testing.T) {
+	l, _ := newTest(1, 10)
+	r, _, _ := l.Reserve("a")
+	if _, _, ok := l.Reserve("a"); ok {
+		t.Fatal("second attempt allowed")
+	}
+	r.Release()
+	r.Release() // twice changes nothing
 	if l.Len() != 0 {
-		t.Fatalf("Len = %d, want expired entries dropped", l.Len())
+		t.Fatalf("Len = %d, want the emptied entry dropped", l.Len())
 	}
+	r2, _, ok := l.Reserve("a")
+	if !ok {
+		t.Fatal("refused after Release")
+	}
+	r.Release() // an old reservation must not free the new one
+	if _, _, ok := l.Reserve("a"); ok {
+		t.Fatal("a stale Release freed another reservation")
+	}
+	_ = r2
+}
+
+func TestReleaseIsSafeAfterTheEntryIsGone(t *testing.T) {
+	l, c := newTest(2, 2)
+	// Window closed, and the key has a newer entry.
+	old, _, _ := l.Reserve("a")
+	c.now = c.now.Add(time.Minute)
+	fresh, _, _ := l.Reserve("a")
+	old.Release()
+	if _, _, ok := l.Reserve("a"); !ok {
+		t.Fatal("the fresh entry lost its second attempt")
+	}
+	if _, _, ok := l.Reserve("a"); ok {
+		t.Fatal("the stale Release freed an attempt of the fresh entry")
+	}
+	// Reset, then evicted.
+	l.Reset("a")
+	fresh.Release()
+	r, _, _ := l.Reserve("b")
+	l.Reserve("c")
+	l.Reserve("d") // evicts b
+	r.Release()
+	if l.Len() != 2 {
+		t.Fatalf("Len = %d, want 2", l.Len())
+	}
+	var nilReservation *Reservation
+	nilReservation.Release()
 }
 
 func TestResetForgets(t *testing.T) {
 	l, _ := newTest(1, 10)
-	l.Fail("a")
+	r, _, _ := l.Reserve("a")
 	l.Reset("a")
-	if _, blocked := l.Check("a"); blocked {
-		t.Fatal("blocked after Reset")
+	if _, _, ok := l.Reserve("a"); !ok {
+		t.Fatal("refused after Reset")
 	}
+	r.Release()
 }
 
 func TestMemoryHasACeiling(t *testing.T) {
 	l, _ := newTest(1, 5)
 	for i := range 100 {
-		l.Fail(strconv.Itoa(i))
+		l.Reserve(strconv.Itoa(i))
 	}
 	if l.Len() != 5 {
 		t.Fatalf("Len = %d, want 5", l.Len())
 	}
 	// The oldest were forgotten, the newest kept.
-	if _, blocked := l.Check("99"); !blocked {
+	if _, _, ok := l.Reserve("99"); ok {
 		t.Fatal("newest key was forgotten")
 	}
-	if _, blocked := l.Check("0"); blocked {
+	if _, _, ok := l.Reserve("0"); !ok {
 		t.Fatal("oldest key was kept")
 	}
 }
 
 func TestZeroMaxNeverBlocks(t *testing.T) {
 	l, _ := newTest(0, 5)
-	l.Fail("a")
-	if _, blocked := l.Check("a"); blocked {
-		t.Fatal("blocked with Max 0")
+	for range 5 {
+		if _, _, ok := l.Reserve("a"); !ok {
+			t.Fatal("refused with Max 0")
+		}
 	}
 }
 

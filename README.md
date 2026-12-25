@@ -4,7 +4,7 @@
 
 A job-search copilot. JobPilot reads your resume and the job postings you save, scores how well each one matches **your real experience**, drafts tailored resume bullets that cite where each claim comes from, and tracks your applications by reading recruiter replies in Gmail.
 
-> Status: early development. The foundation (API, database, migrations, encryption, chunking) is in place. See the [roadmap](docs/ARCHITECTURE.md#roadmap).
+> Status: early development. Accounts, experience documents and search by meaning work; job matching is next. See the [roadmap](docs/ARCHITECTURE.md#roadmap).
 
 ## Stack
 

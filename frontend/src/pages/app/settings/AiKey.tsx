@@ -100,8 +100,8 @@ export default function AiKey() {
       <p className="mt-4">
         JobPilot works on your own AI key, so you decide what is sent and who pays for it. It is
         stored encrypted and shown here only as its last four characters. When you save it, JobPilot
-        makes one test request to OpenAI that costs nothing, and refuses a key OpenAI doesn’t
-        accept.
+        checks it with OpenAI, and refuses a key OpenAI doesn’t accept. If this installation embeds
+        your Experience with OpenAI, the key is also used for that.
       </p>
 
       {current.configured && (

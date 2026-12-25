@@ -24,8 +24,9 @@ export default function PrivacyPage() {
         an account, JobPilot keeps your email address, a hash of your password and your login
         sessions, and sets one cookie that keeps you logged in, and briefly counts failed logins by
         IP address and email to stop password guessing. If you save experience documents, such as a
-        resume, it keeps their text too, and if you save an AI key it keeps that, encrypted. You can
-        delete the account, and with it all of this, from Settings.
+        resume, it keeps their text too, and if you save an AI key it keeps that, encrypted. If the
+        installation is set to use OpenAI, your lines and searches are sent to OpenAI on your own
+        key. You can delete the account, and with it all of this, from Settings.
       </p>
 
       <h2>Who runs JobPilot</h2>
@@ -102,10 +103,32 @@ export default function PrivacyPage() {
         JobPilot uses this only to show you your documents and to search them for you: the legal
         basis is, again, the performance of a contract with you (GDPR Article 6(1)(b)). Nothing
         requires you to add any; without it JobPilot has nothing to search. Your documents are shown
-        only to you. At present the lines are turned into vectors by a stand-in model that runs
-        inside JobPilot’s own server, so your text is sent to no other service for it. [Before a
-        real embedding model or any other service is used, this policy will say who receives your
-        text.]
+        only to you.
+      </p>
+      <p>
+        Each JobPilot installation turns lines into vectors with one model, chosen by whoever runs
+        it. Which applies to you depends on how this installation is set up:
+      </p>
+      <ul>
+        <li>
+          With the default setup, a stand-in model runs inside JobPilot’s own server. It makes
+          vectors that carry no meaning, and your lines and your search queries are sent to no other
+          service.
+        </li>
+        <li>
+          If the installation is set to use OpenAI, each of your lines (with the heading it sits
+          under) and each search query you type is sent to OpenAI, over an encrypted connection, to
+          be turned into a vector, using your own AI key from Settings. If you have not saved a key,
+          nothing is sent: the lines wait, marked as failed, until you save one. OpenAI receives the
+          text, your key and the server’s network address, and handles them under its own terms and
+          privacy policy. JobPilot sends nothing else about you with it, and its requests do not
+          carry your name or email. The legal basis is the performance of a contract with you (GDPR
+          Article 6(1)(b)).
+        </li>
+      </ul>
+      <p>
+        If you are unsure which applies, ask whoever runs the installation, or write to the address
+        below.
       </p>
       <p>
         Deleting a document deletes its lines and vectors with it, and replacing a document deletes
@@ -134,12 +157,14 @@ export default function PrivacyPage() {
       <p>
         When you save a key, JobPilot sends it to OpenAI in one test request that lists the models
         your key can use, which costs nothing, to check that OpenAI accepts it. A key OpenAI refuses
-        is not saved. This is the only time the key leaves JobPilot’s server for now. OpenAI
-        receives the key and the server’s network address, and handles them under its own terms and
-        privacy policy. The legal basis is the performance of a contract with you (GDPR Article
-        6(1)(b)): the key is what lets JobPilot work on your behalf with your own provider account.
-        [Before the key is used for anything else, such as turning your experience lines into
-        vectors, this policy will say so and say what is sent to OpenAI.]
+        is not saved. If that listing is refused, JobPilot makes one more test request, to turn one
+        word into a vector, because a key limited to embeddings is allowed to do that and not to
+        list models. In an installation set to use OpenAI, the key is also sent to OpenAI whenever
+        your lines or searches are embedded, as described under “Your experience”; otherwise this
+        test is the only time it leaves JobPilot’s server. OpenAI receives the key and the server’s
+        network address, and handles them under its own terms and privacy policy. The legal basis is
+        the performance of a contract with you (GDPR Article 6(1)(b)): the key is what lets JobPilot
+        work on your behalf with your own provider account.
       </p>
       <p>
         You can replace the key or remove it at any time in Settings. Removing it deletes the stored

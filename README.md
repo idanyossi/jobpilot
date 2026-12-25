@@ -40,6 +40,25 @@ npm run dev
 
 Open http://localhost:5173. To check the API through the dev proxy, open http://localhost:5173/api/health: it should answer `{"status":"ok"}`.
 
+## Choosing the embedding model
+
+An instance embeds every Experience line with exactly one model (see [ADR-0003](docs/adr/0003-one-embedding-model-per-instance-local-first.md)), chosen by `JOBPILOT_EMBEDDER` in `.env`:
+
+| Value | Model | Notes |
+| --- | --- | --- |
+| `fake` (default for now) | none: hash vectors with no meaning | no key, nothing leaves the server |
+| `openai` | OpenAI `text-embedding-3-small`, asked for 1536 numbers | each user's lines and searches go to OpenAI on **their own** key |
+
+An unknown value stops the server at startup and lists the valid ones.
+
+### Switch an instance to OpenAI
+
+1. Set `JOBPILOT_EMBEDDER=openai` in `.env` and restart the API.
+2. Each user saves their OpenAI key in **Settings → Your AI key**. The key may be a restricted one: it needs the **Model capabilities** permission (to create embeddings); the **List models** permission is optional.
+3. Lines made by the previous model keep their old vectors, which can't be compared with OpenAI's, so search ignores them until they are embedded again. The re-embed command (ticket #62) does that; run it after switching. Lines added after the switch embed with OpenAI at once.
+
+A user with no key, or whose key OpenAI refuses or has no credit left, sees their lines marked failed with the reason (and a pointer to Settings where it helps); **Retry** queues them again. Tests never call OpenAI: they use a fake server.
+
 ## Checks and tests
 
 Every check is a [Task](https://taskfile.dev) (go-task) command defined in [`Taskfile.yml`](Taskfile.yml). CI runs exactly the same tasks, so if `task ci` passes locally, CI should too.
@@ -115,7 +134,8 @@ backend/
   internal/config/      env config + .env loader
   internal/db/          pgx pool, embedded SQL migrations
   internal/experience/  Experience documents and lines, the embedding queue and its worker
-  internal/rag/         chunking, embedder interface
+  internal/rag/         chunking, embedder interface (rag/openai: embeddings on the user's own key)
+  internal/embedders/   picks the instance's embedder from JOBPILOT_EMBEDDER
   internal/secrets/     AES-GCM encryption for user API keys / OAuth tokens
   internal/server/      router, middleware, handlers
 frontend/               React + TypeScript app

@@ -18,6 +18,11 @@ type Config struct {
 	MasterKey   []byte // 32 bytes, used to encrypt user secrets
 	CORSOrigins []string
 
+	// Embedder names the instance's one embedding model (ADR-0003). Which
+	// names exist is up to internal/embedders, which stops startup on an
+	// unknown one.
+	Embedder string
+
 	// SignupAllowlist holds the only emails that may create an account,
 	// lowercased. Signup stays invite-only until the deploy milestone.
 	SignupAllowlist []string
@@ -50,6 +55,7 @@ func Load() (Config, error) {
 		CORSOrigins:     splitCSV(getenv("JOBPILOT_CORS_ORIGINS", "http://localhost:5173")),
 		SignupAllowlist: splitCSV(strings.ToLower(os.Getenv("JOBPILOT_SIGNUP_ALLOWLIST"))),
 		CookieSecure:    true,
+		Embedder:        strings.ToLower(strings.TrimSpace(getenv("JOBPILOT_EMBEDDER", "fake"))),
 	}
 
 	var errs []error

@@ -16,8 +16,8 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/config"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
+	"github.com/idanyossi/jobpilot/backend/internal/embedders"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
-	"github.com/idanyossi/jobpilot/backend/internal/rag"
 	"github.com/idanyossi/jobpilot/backend/internal/secrets"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 )
@@ -72,11 +72,16 @@ func run(log *slog.Logger) error {
 		aikey.NewOpenAIVerifier(nil, aikey.OpenAIBaseURL, 10*time.Second))
 
 	lines := experience.NewStore(pool)
-	// Real embedders come with their own tickets (#61, #63).
-	log.Warn("using the fake embedder: its vectors carry no meaning")
 	// One embedder for lines and searches: only vectors of the same model can
 	// be compared (ADR-0003).
-	embedder := rag.FakeEmbedder{}
+	embedder, err := embedders.New(cfg.Embedder, embedders.Deps{Keys: keys})
+	if err != nil {
+		return err
+	}
+	log.Info("embedder", "name", cfg.Embedder, "model", embedder.Model())
+	if cfg.Embedder == embedders.Fake {
+		log.Warn("using the fake embedder: its vectors carry no meaning")
+	}
 	worker := experience.NewWorker(lines, embedder, experience.WorkerOptions{Logger: log})
 
 	handler, err := server.New(server.Deps{

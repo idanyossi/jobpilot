@@ -2,6 +2,14 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-25: search your experience (ticket #60)
+
+The Experience page can search the reader's lines by meaning. No colour, token or component changed. Details in [README.md](README.md#experience-pages).
+
+- **Results** are lines on a sheet, nearest first, with their heading, their documents and a similarity. Not highlighted: nothing cites them.
+- **Similarity** is a plain two-decimal number, so it doesn't look like a match score.
+- **Many copies:** a line in more than four documents folds the rest into a native `<details>`.
+
 ## 2026-12-25: processing progress (ticket #59)
 
 Experience lines are now processed in the background, and the Experience pages show it. No colour, token or component changed. Details in [README.md](README.md#experience-pages).

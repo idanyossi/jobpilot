@@ -44,7 +44,8 @@ func (f *Failure) Error() string {
 func (f *Failure) Unwrap() error { return f.Err }
 
 // CheckVectors reports an embedder's answer that can't be stored: the wrong
-// number of vectors, the wrong length, or a number that isn't finite.
+// number of vectors, the wrong length, a number that isn't finite, or only
+// zeros, which have no direction and so no cosine distance to anything.
 func CheckVectors(vectors [][]float32, texts int) error {
 	if len(vectors) != texts {
 		return fmt.Errorf("rag: got %d vectors for %d texts", len(vectors), texts)
@@ -53,10 +54,15 @@ func CheckVectors(vectors [][]float32, texts int) error {
 		if len(v) != EmbeddingDim {
 			return fmt.Errorf("rag: vector %d has %d dimensions, want %d", i, len(v), EmbeddingDim)
 		}
+		zero := true
 		for _, x := range v {
+			zero = zero && x == 0
 			if math.IsNaN(float64(x)) || math.IsInf(float64(x), 0) {
 				return fmt.Errorf("rag: vector %d has a number that isn't finite", i)
 			}
+		}
+		if zero {
+			return fmt.Errorf("rag: vector %d is all zeros", i)
 		}
 	}
 	return nil

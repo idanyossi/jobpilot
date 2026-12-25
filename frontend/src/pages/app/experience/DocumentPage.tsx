@@ -72,8 +72,7 @@ export default function DocumentPage() {
             className="mt-6 max-w-prose"
           >
             {' '}
-            Processing turns each line into something JobPilot can search. Search itself arrives in
-            a coming update.
+            Search finds a line once it’s processed.
           </Progress>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
             <ButtonLink to={`/app/experience/${doc.id}/replace`}>

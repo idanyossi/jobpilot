@@ -36,6 +36,19 @@ export type ExperienceDocument = DocumentSummary & { text: string; lines: Experi
 /** What the reader sends to add or replace a document. */
 export type Draft = { title: string; kind: Kind; text: string }
 
+export type DocumentRef = { id: number; title: string }
+
+/** A line a search found, and every document that has it (alike but for case and spacing). */
+export type SearchResult = {
+  id: number
+  section: string
+  text: string
+  /** Cosine similarity to the query: 1 is the same meaning, 0 unrelated. */
+  similarity: number
+  document: DocumentRef
+  alsoIn: DocumentRef[]
+}
+
 export const DOCUMENTS = '/experience/documents'
 export const documentPath = (id: number | string) => `${DOCUMENTS}/${id}`
 
@@ -60,4 +73,12 @@ export function retryDocument(id: number) {
 
 export function deleteDocument(id: number) {
   return api<null>(documentPath(id), { method: 'DELETE' })
+}
+
+/** The reader's lines nearest in meaning to the query, nearest first. */
+export function searchExperience(query: string) {
+  return api<{ results: SearchResult[] }>('/experience/search', {
+    method: 'POST',
+    body: JSON.stringify({ query }),
+  })
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
+	"github.com/idanyossi/jobpilot/backend/internal/rag"
 )
 
 // Messages the Experience page shows as they are.
@@ -23,6 +24,9 @@ const (
 	msgNotText        = "That isn’t plain text. Upload a .txt or .md file, or paste the text."
 	msgNoLines        = "JobPilot found no lines to keep in that text. Add your bullets or paragraphs."
 	msgDocNotFound    = "There’s no such experience document. It may have been deleted."
+	msgQueryMissing   = "Type what to look for, such as “led a team”."
+	msgQueryTooLong   = "Use at most 500 characters for a search."
+	msgBadSearchReq   = "The request wasn’t valid JSON with a query."
 	msgBadDocumentReq = "The request wasn’t valid JSON with a title, a kind and the text."
 )
 
@@ -37,9 +41,15 @@ type ExperienceStore interface {
 	Delete(ctx context.Context, userID, id int64) error
 }
 
+// ExperienceSearcher finds a user's Experience lines by meaning.
+type ExperienceSearcher interface {
+	Search(ctx context.Context, userID int64, query string) ([]experience.Result, error)
+}
+
 type experienceRoutes struct {
-	store ExperienceStore
-	log   *slog.Logger
+	store  ExperienceStore
+	search ExperienceSearcher
+	log    *slog.Logger
 }
 
 // mount adds the routes. They sit behind requireUser, so there is always a
@@ -51,6 +61,8 @@ func (e experienceRoutes) mount(r chi.Router) {
 	r.Put("/experience/documents/{id}", e.replace)
 	r.Delete("/experience/documents/{id}", e.remove)
 	r.Post("/experience/documents/{id}/retry", e.retry)
+	// POST, so what someone searches for stays out of URLs and logs.
+	r.Post("/experience/search", e.find)
 }
 
 // ---------------------------------------------------------------- JSON shapes
@@ -107,6 +119,29 @@ func toDocumentJSON(d experience.Document) documentJSON {
 			Status: l.Status, Failure: l.Failure}
 	}
 	return documentJSON{summaryJSON: toSummaryJSON(d.Summary), Text: d.Text, Lines: lines}
+}
+
+type documentRefJSON struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+}
+
+type resultJSON struct {
+	ID         int64             `json:"id"`
+	Section    string            `json:"section"`
+	Text       string            `json:"text"`
+	Similarity float64           `json:"similarity"`
+	Document   documentRefJSON   `json:"document"`
+	AlsoIn     []documentRefJSON `json:"alsoIn"`
+}
+
+func toResultJSON(r experience.Result) resultJSON {
+	alsoIn := make([]documentRefJSON, len(r.AlsoIn))
+	for i, d := range r.AlsoIn {
+		alsoIn[i] = documentRefJSON(d)
+	}
+	return resultJSON{ID: r.ID, Section: r.Section, Text: r.Text, Similarity: r.Similarity,
+		Document: documentRefJSON(r.Document), AlsoIn: alsoIn}
 }
 
 // ---------------------------------------------------------------- handlers
@@ -198,6 +233,48 @@ func (e experienceRoutes) remove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// The largest request body for a search: a character is at most 12 bytes of
+// JSON (an escaped emoji).
+const maxSearchBody = 12*experience.MaxQueryRunes + 1<<10
+
+// find returns the user's lines nearest in meaning to a query.
+func (e experienceRoutes) find(w http.ResponseWriter, r *http.Request) {
+	user, _ := userFrom(r.Context())
+	var body struct {
+		Query string `json:"query"`
+	}
+	err := decodeJSON(w, r, &body, maxSearchBody)
+	var tooLarge *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooLarge):
+		writeError(w, http.StatusBadRequest, "query_too_long", msgQueryTooLong)
+		return
+	case err != nil:
+		writeError(w, http.StatusBadRequest, "bad_request", msgBadSearchReq)
+		return
+	}
+	results, err := e.search.Search(r.Context(), user.ID, body.Query)
+	var failure *rag.Failure
+	switch {
+	case errors.Is(err, experience.ErrQueryMissing):
+		writeError(w, http.StatusBadRequest, "query_missing", msgQueryMissing)
+	case errors.Is(err, experience.ErrQueryTooLong):
+		writeError(w, http.StatusBadRequest, "query_too_long", msgQueryTooLong)
+	case errors.As(err, &failure):
+		// The model that embeds the query is what's down, not JobPilot.
+		e.log.ErrorContext(r.Context(), "embedding a search failed", "user_id", user.ID, "err", err)
+		writeError(w, http.StatusServiceUnavailable, "embedder_failed", failure.Reason)
+	case err != nil:
+		e.internalError(w, r, err)
+	default:
+		out := make([]resultJSON, len(results))
+		for i, result := range results {
+			out[i] = toResultJSON(result)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"results": out})
+	}
 }
 
 // documentID reads the {id} in the path. Anything that isn't a positive

@@ -33,8 +33,8 @@ One database holds both relational data and vectors (pgvector). That keeps ops s
 | Config | `backend/internal/config` | Env-based config, validated at startup |
 | DB | `backend/internal/db` | pgx pool + embedded SQL migrations |
 | Secrets | `backend/internal/secrets` | AES-256-GCM encryption of user API keys and OAuth tokens |
-| RAG | `backend/internal/rag` | Word-window chunker, embedding interface, retrieval |
-| Experience | `backend/internal/experience` | Experience documents, and the splitter that turns them into Experience lines |
+| RAG | `backend/internal/rag` | Word-window chunker, embedding interface |
+| Experience | `backend/internal/experience` | Experience documents, the splitter that turns them into Experience lines, and the search over them (`search.go`) |
 | HTTP | `backend/internal/server` | Router, middleware, handlers |
 | Frontend | `frontend/` | Dashboard, application kanban, posting view, resume editor |
 
@@ -60,13 +60,22 @@ The last two steps run in the background (#59). The queue is the `experience_lin
 
 A crashed worker's lines become claimable when the deadline passes; a worker that is shut down gives its lines back at once. Failed lines wait for the user to press "Process again" (`POST /api/experience/documents/{id}/retry`). Adding, replacing or retrying wakes the worker; it also looks every 30 seconds. `Worker.Drain` processes everything waiting and returns; the loop and the tests both use it.
 
-### 2. Job match
+### 2. Experience search
+`POST /api/experience/search` (#60) embeds the query with the instance's model and returns the user's 10 nearest Experience lines by cosine distance. Job match will retrieve lines the same way.
+
+- **Whose lines:** only the user's own, and only vectors made by the instance's current model.
+- **Which index:** Postgres chooses for each search. For a user with a small share of all lines it reads just their lines through the index on `user_id` and sorts them, which is exact. For a user with a large share it walks the HNSW index in order of distance and drops other people's lines, with pgvector's iterative scan so that it goes on until it has enough.
+- **Never too few:** if that gives fewer than 10 different lines, a second query ranks all of the user's lines without the HNSW index. An approximate index can stop before it reaches a user's few lines among many, and copies of one line can fill the candidates.
+- **Copies:** lines with the same text, ignoring case and spacing, are one result that names every document they are in.
+- **Privacy:** the query travels in the request's body, so it stays out of URLs and logs.
+
+### 3. Job match
 Save a posting → embed it → retrieve the top-k Experience lines by cosine distance → the LLM scores the match **using only the retrieved lines** and returns reasons that cite line IDs.
 
-### 3. Grounded resume bullets
+### 4. Grounded resume bullets
 For a job, retrieve the relevant Experience lines → the LLM rewrites them as bullets. Every bullet must cite a source line. Bullets without a citation are rejected by the server.
 
-### 4. Gmail sync (worker)
+### 5. Gmail sync (worker)
 OAuth refresh token (encrypted) → fetch new messages since the last sync → classify them (rejection / next round / other) → match each to an application → write an `application_events` row.
 
 ## Security decisions

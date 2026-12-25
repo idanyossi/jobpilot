@@ -232,6 +232,10 @@ func TestAFailingEmbedderMarksLinesFailedAndRetryQueuesThem(t *testing.T) {
 				v[7] = float32(math.NaN())
 				return slices.Repeat([][]float32{v}, len(texts))
 			}}, "didn’t answer as expected"},
+		{"with vectors of zeros, which have no direction",
+			&embedder{answer: func(texts []string) [][]float32 {
+				return slices.Repeat([][]float32{make([]float32, rag.EmbeddingDim)}, len(texts))
+			}}, "didn’t answer as expected"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

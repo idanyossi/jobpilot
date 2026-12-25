@@ -20,6 +20,7 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
+	"github.com/idanyossi/jobpilot/backend/internal/rag"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 	"github.com/idanyossi/jobpilot/backend/internal/testdb"
 )
@@ -64,6 +65,8 @@ type api struct {
 
 type options struct {
 	insecureCookie bool
+	pool           *pgxpool.Pool // default: sharedPool
+	searchWith     rag.Embedder  // default: rag.FakeEmbedder
 }
 
 var (
@@ -96,6 +99,12 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	if len(opts) > 0 {
 		o = opts[0]
 	}
+	if o.pool != nil {
+		p = o.pool
+	}
+	if o.searchWith == nil {
+		o.searchWith = rag.FakeEmbedder{}
+	}
 	c := &clock{now: time.Now()}
 	svc, err := auth.NewService(p, auth.Options{SignupAllowlist: allow, Now: c.Now})
 	if err != nil {
@@ -106,6 +115,7 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 		DB:           p,
 		Auth:         svc,
 		Experience:   store,
+		Search:       experience.NewSearcher(store, o.searchWith),
 		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		CORSOrigins:  []string{devOrigin},
 		CookieSecure: !o.insecureCookie,

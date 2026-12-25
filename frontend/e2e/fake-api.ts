@@ -53,6 +53,22 @@ const DOCUMENT = {
   lines: LINES,
 }
 
+// What a search finds: a line many documents share, and one with no heading and
+// a long unbroken word, to check wrapping.
+const RESULTS = [
+  {
+    ...{ id: 101, section: SECTION, text: LINES[1].text, similarity: 0.8731 },
+    document: { id: 1, title: SUMMARY.title },
+    alsoIn: [1, 2, 3, 4, 5].map((n) => ({ id: 10 + n, title: `Resume for application ${n}` })),
+  },
+  {
+    ...{ id: 120, section: '', text: `Wrote https://example.com/${'a'.repeat(80)}` },
+    similarity: 0.4,
+    document: { id: 1, title: SUMMARY.title },
+    alsoIn: [{ id: 11, title: 'Resume for application 1' }],
+  },
+]
+
 /** Answers the page's API calls as the Go API would. Call before `page.goto`. */
 export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Options = {}) {
   const user = signedInAs ? { email: signedInAs } : null
@@ -80,6 +96,16 @@ export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Optio
         return json(200, { documents: [SUMMARY] })
       case 'GET /api/experience/documents/1':
         return json(200, { document: DOCUMENT })
+      case 'POST /api/experience/search': {
+        const { query } = route.request().postDataJSON() as { query: string }
+        if (query === 'fail') {
+          return json(503, {
+            code: 'embedder_failed',
+            error: 'The local model isn’t running. Start it, then try again.',
+          })
+        }
+        return json(200, { results: RESULTS })
+      }
       default:
         return json(404, { code: 'not_found', error: 'No such API route in the fake.' })
     }

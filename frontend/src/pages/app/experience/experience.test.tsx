@@ -563,14 +563,17 @@ test('the list follows every document, and can process failed lines again', asyn
   documents = [{ ...PROJECT, lineStatus: { pending: 0, embedded: 1, failed: 0 } }, documents[1]]
   await nextRefresh()
   expect(list.getAllByRole('listitem')[0]).toHaveTextContent('1 line, processed.')
-  expect(screen.getByRole('status')).toHaveTextContent('“Pantry Planner”: its line is processed.')
+  // The page's own status; the search below it has another.
+  expect(screen.getAllByRole('status')[0]).toHaveTextContent(
+    '“Pantry Planner”: its line is processed.',
+  )
 
   await user.click(list.getByRole('button', { name: 'Process again: Resume, backend roles' }))
   expect(await list.findByText('3 lines: 2 processed, 1 waiting to be processed.')).toHaveFocus()
 
   documents = [documents[0], summary(DONE)]
   await nextRefresh()
-  expect(screen.getByRole('status')).toHaveTextContent(
+  expect(screen.getAllByRole('status')[0]).toHaveTextContent(
     '“Resume, backend roles”: all 3 lines are processed.',
   )
 })

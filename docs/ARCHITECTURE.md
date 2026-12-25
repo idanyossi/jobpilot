@@ -75,7 +75,7 @@ A crashed worker's lines become claimable when the deadline passes; a worker tha
 - **Privacy:** the query travels in the request's body, so it stays out of URLs and logs.
 
 ### 3. Job match
-Save a posting → embed it → retrieve the top-k Experience lines by cosine distance → the LLM scores the match **using only the retrieved lines** and returns reasons that cite line IDs.
+Planned (ADR-0005). Save a posting → the LLM lists its Requirements → for each one, search the user's Experience lines → the LLM judges each Requirement **using only the lines found for it** and cites them → code checks the citations and computes the score. Requirements that nothing shows are the match's Gaps.
 
 ### 4. Grounded resume bullets
 For a job, retrieve the relevant Experience lines → the LLM rewrites them as bullets. Every bullet must cite a source line. Bullets without a citation are rejected by the server.

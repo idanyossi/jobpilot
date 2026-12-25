@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/idanyossi/jobpilot/backend/internal/auth"
+	"github.com/idanyossi/jobpilot/backend/internal/ratelimit"
 )
 
 // The session cookie's name. The __Host- prefix makes the browser refuse
@@ -32,6 +33,7 @@ const (
 	msgNotSignedIn        = "You’re not logged in."
 	msgBadRequest         = "The request wasn’t valid JSON with an email and a password."
 	msgWrongPassword      = "That isn’t your current password. Check it and try again." // #nosec G101 -- a message, not a credential
+	msgTooManyAttempts    = "Too many attempts. Try again in a few minutes."
 	msgInternal           = "Something went wrong on our side. Try again in a moment."
 )
 
@@ -50,6 +52,7 @@ type authRoutes struct {
 	auth   Authenticator
 	log    *slog.Logger
 	secure bool
+	limits limiters
 }
 
 func (a authRoutes) cookieName() string {
@@ -116,7 +119,16 @@ func (a authRoutes) signup(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &c) {
 		return
 	}
+	emailKey := auth.NormalizeEmail(c.Email)
+	// Before the password is hashed, and counted at once: hashing is what an
+	// attacker would otherwise get for free, and a burst of requests would
+	// otherwise all pass before the first was counted.
+	taken, ok := reserve(w, probe{a.limits.byIP, ratelimit.ClientKey(r)}, probe{a.limits.byEmail, emailKey})
+	if !ok {
+		return
+	}
 	user, session, err := a.auth.Signup(r.Context(), c.Email, c.Password)
+	a.settle(taken, emailKey, err, errors.Is(err, auth.ErrSignupRefused) || errors.Is(err, auth.ErrNotAllowed))
 	switch {
 	case errors.Is(err, auth.ErrInvalidEmail):
 		writeError(w, http.StatusBadRequest, "invalid_email", msgInvalidEmail)
@@ -135,12 +147,33 @@ func (a authRoutes) signup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// settle decides what the attempts taken for a sign-in are worth. A failed
+// guess (wrongGuess) keeps them. A success clears the email's count and gives
+// back the address's attempt: its earlier failures stay, this one isn't added.
+// Anything else says nothing about the password, so all of it is given back.
+func (a authRoutes) settle(taken held, emailKey string, err error, wrongGuess bool) {
+	switch {
+	case wrongGuess:
+	case err == nil:
+		taken[0].Release()
+		a.limits.byEmail.Reset(emailKey)
+	default:
+		taken.releaseAll()
+	}
+}
+
 func (a authRoutes) login(w http.ResponseWriter, r *http.Request) {
 	var c credentials
 	if !readJSON(w, r, &c) {
 		return
 	}
+	emailKey := auth.NormalizeEmail(c.Email)
+	taken, ok := reserve(w, probe{a.limits.byIP, ratelimit.ClientKey(r)}, probe{a.limits.byEmail, emailKey})
+	if !ok {
+		return
+	}
 	user, session, err := a.auth.Login(r.Context(), c.Email, c.Password)
+	a.settle(taken, emailKey, err, errors.Is(err, auth.ErrInvalidCredentials))
 	switch {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", msgInvalidCredentials)

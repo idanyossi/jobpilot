@@ -259,6 +259,17 @@ describe('what the API refuses is said in the status, and the reader stays', () 
       apiError(409, 'signup_refused', 'We couldn’t sign you up with these details.'),
       'We couldn’t sign you up with these details.',
     ],
+    [
+      '/login',
+      apiError(429, 'too_many_attempts', 'Too many attempts. Try again in a few minutes.'),
+      'Too many attempts. Try again in a few minutes.',
+    ],
+    [
+      '/signup',
+      // From something in front of the API, with no JSON body of ours.
+      { status: 429 },
+      'Too many attempts. Try again in a few minutes.',
+    ],
     ['/login', { status: 502 }, 'JobPilot didn’t answer. Check your connection and try again.'],
   ] as const)('%s: %j', async (url, reply, message) => {
     fakeApi({ [`POST ${ENDPOINT[url]}`]: reply })

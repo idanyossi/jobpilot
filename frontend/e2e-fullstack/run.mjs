@@ -106,6 +106,11 @@ async function main() {
       JOBPILOT_SIGNUP_ALLOWLIST: allowlist.join(','),
       // The test browser talks plain http to Vite.
       JOBPILOT_COOKIE_SECURE: 'false',
+      // Every test signs up and logs in from this one machine, so the strict
+      // default limits would trip. They are raised, not turned off.
+      JOBPILOT_LIMIT_IP_FAILURES: '1000',
+      JOBPILOT_LIMIT_EMAIL_FAILURES: '1000',
+      JOBPILOT_LIMIT_USER_FAILURES: '1000',
     },
   })
   let apiExit

@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -26,11 +27,18 @@ type passwordChange struct {
 // caller is signed in as this user already.
 func (a authRoutes) changePassword(w http.ResponseWriter, r *http.Request) {
 	user, _ := userFrom(r.Context())
+	userKey := strconv.FormatInt(user.ID, 10)
+	taken, ok := reserve(w, probe{a.limits.byUser, userKey})
+	if !ok {
+		return
+	}
 	var c passwordChange
 	if !readJSON(w, r, &c) {
+		taken.releaseAll()
 		return
 	}
 	err := a.auth.ChangePassword(r.Context(), user.ID, a.token(r), c.CurrentPassword, c.NewPassword)
+	a.settleUser(taken, userKey, err)
 	switch {
 	case errors.Is(err, auth.ErrWrongPassword):
 		writeError(w, http.StatusForbidden, "wrong_password", msgWrongPassword)
@@ -56,11 +64,18 @@ type accountDeletion struct {
 // it calls this; the password is what the server checks.
 func (a authRoutes) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	user, _ := userFrom(r.Context())
+	userKey := strconv.FormatInt(user.ID, 10)
+	taken, ok := reserve(w, probe{a.limits.byUser, userKey})
+	if !ok {
+		return
+	}
 	var d accountDeletion
 	if !readJSON(w, r, &d) {
+		taken.releaseAll()
 		return
 	}
 	err := a.auth.DeleteAccount(r.Context(), user.ID, d.Password)
+	a.settleUser(taken, userKey, err)
 	switch {
 	case errors.Is(err, auth.ErrWrongPassword):
 		writeError(w, http.StatusForbidden, "wrong_password", msgWrongPassword)
@@ -73,5 +88,18 @@ func (a authRoutes) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	default:
 		a.clearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// settleUser decides what the attempt taken at a Settings endpoint is worth:
+// a wrong password keeps it, a right one clears the user's count, and
+// anything else (a too-short new password, an internal error) gives it back.
+func (a authRoutes) settleUser(taken held, userKey string, err error) {
+	switch {
+	case errors.Is(err, auth.ErrWrongPassword):
+	case err == nil:
+		a.limits.byUser.Reset(userKey)
+	default:
+		taken.releaseAll()
 	}
 }

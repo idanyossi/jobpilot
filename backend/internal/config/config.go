@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config holds everything the API server needs to start.
@@ -23,6 +24,14 @@ type Config struct {
 	// CookieSecure sets the Secure flag on the session cookie. It is on unless
 	// turned off for plain-http local development.
 	CookieSecure bool
+
+	// Rate limits on failed password attempts (in memory, one instance).
+	// The defaults are strict; the full-stack browser tests raise them.
+	LimitIPFailures    int           // per IP address, per window
+	LimitEmailFailures int           // per email, per window
+	LimitUserFailures  int           // per signed-in user at Settings, per window
+	LimitWindow        time.Duration // how long failures count
+	LimitMaxKeys       int           // most addresses, emails and users each limit remembers
 }
 
 // Load reads configuration from the environment and validates it.
@@ -44,6 +53,31 @@ func Load() (Config, error) {
 	}
 
 	var errs []error
+	positive := func(name string, def int) int {
+		raw := os.Getenv(name)
+		if raw == "" {
+			return def
+		}
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 {
+			errs = append(errs, fmt.Errorf("%s must be a whole number of at least 1, got %q", name, raw))
+			return def
+		}
+		return n
+	}
+	cfg.LimitIPFailures = positive("JOBPILOT_LIMIT_IP_FAILURES", 20)
+	cfg.LimitEmailFailures = positive("JOBPILOT_LIMIT_EMAIL_FAILURES", 5)
+	cfg.LimitUserFailures = positive("JOBPILOT_LIMIT_USER_FAILURES", 5)
+	cfg.LimitMaxKeys = positive("JOBPILOT_LIMIT_MAX_KEYS", 10_000)
+	cfg.LimitWindow = 15 * time.Minute
+	if raw := os.Getenv("JOBPILOT_LIMIT_WINDOW"); raw != "" {
+		d, err := time.ParseDuration(raw)
+		if err != nil || d < time.Second {
+			errs = append(errs, fmt.Errorf("JOBPILOT_LIMIT_WINDOW must be a duration of at least 1s, like 15m, got %q", raw))
+		} else {
+			cfg.LimitWindow = d
+		}
+	}
 	if raw := os.Getenv("JOBPILOT_COOKIE_SECURE"); raw != "" {
 		secure, err := strconv.ParseBool(raw)
 		if err != nil {

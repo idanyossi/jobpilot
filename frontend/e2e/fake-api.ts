@@ -7,8 +7,8 @@ import type { Page } from '@playwright/test'
 type Options = {
   /** Who the API says is signed in; nobody by default. */
   signedInAs?: string
-  /** What signup and login answer: refused (as a wrong password) by default. */
-  auth?: 'refuse' | 'accept'
+  /** What signup and login answer: refused (as a wrong password) by default, or over the limit. */
+  auth?: 'refuse' | 'accept' | 'limit'
 }
 
 // The signed-in reader's one Experience document (made up), at the id the
@@ -83,6 +83,17 @@ export async function fakeApi(page: Page, { signedInAs, auth = 'refuse' }: Optio
         return json(200, { user })
       case 'POST /api/auth/signup':
       case 'POST /api/auth/login':
+        if (auth === 'limit') {
+          return route.fulfill({
+            status: 429,
+            headers: { 'Retry-After': '600' },
+            contentType: 'application/json',
+            body: JSON.stringify({
+              code: 'too_many_attempts',
+              error: 'Too many attempts. Try again in a few minutes.',
+            }),
+          })
+        }
         if (auth === 'accept') {
           const { email } = route.request().postDataJSON() as { email: string }
           return json(200, { user: { email } })

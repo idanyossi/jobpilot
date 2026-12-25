@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoadValid(t *testing.T) {
@@ -86,5 +87,33 @@ func TestDotEnvDoesNotOverride(t *testing.T) {
 	}
 	if got := os.Getenv("JP_TEST_B"); got != "from-env" {
 		t.Fatalf("JP_TEST_B = %q", got)
+	}
+}
+
+func TestLoadRateLimits(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("JOBPILOT_MASTER_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.LimitIPFailures != 20 || cfg.LimitEmailFailures != 5 || cfg.LimitUserFailures != 5 ||
+		cfg.LimitWindow != 15*time.Minute || cfg.LimitMaxKeys != 10_000 {
+		t.Fatalf("unexpected defaults: %+v", cfg)
+	}
+
+	t.Setenv("JOBPILOT_LIMIT_EMAIL_FAILURES", "50")
+	t.Setenv("JOBPILOT_LIMIT_WINDOW", "30s")
+	cfg, err = Load()
+	if err != nil || cfg.LimitEmailFailures != 50 || cfg.LimitWindow != 30*time.Second {
+		t.Fatalf("overrides not read: %+v, %v", cfg, err)
+	}
+
+	t.Setenv("JOBPILOT_LIMIT_IP_FAILURES", "0")
+	t.Setenv("JOBPILOT_LIMIT_WINDOW", "soon")
+	_, err = Load()
+	if err == nil || !strings.Contains(err.Error(), "JOBPILOT_LIMIT_IP_FAILURES") || !strings.Contains(err.Error(), "JOBPILOT_LIMIT_WINDOW") {
+		t.Fatalf("expected errors for both bad values, got %v", err)
 	}
 }

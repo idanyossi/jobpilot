@@ -88,6 +88,13 @@ func run(log *slog.Logger) error {
 		Logger:       log,
 		CORSOrigins:  cfg.CORSOrigins,
 		CookieSecure: cfg.CookieSecure,
+		Limits: server.Limits{
+			IPFailures:    cfg.LimitIPFailures,
+			EmailFailures: cfg.LimitEmailFailures,
+			UserFailures:  cfg.LimitUserFailures,
+			Window:        cfg.LimitWindow,
+			MaxKeys:       cfg.LimitMaxKeys,
+		},
 	})
 	if err != nil {
 		return err

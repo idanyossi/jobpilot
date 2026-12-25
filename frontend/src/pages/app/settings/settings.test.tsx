@@ -108,6 +108,28 @@ test('a failure on the server’s side is said as a problem with the form', asyn
   )
 })
 
+test('too many wrong passwords are said as a problem with the form, not at a field', async () => {
+  fakeApi({
+    ...SESSION,
+    [`POST ${PASSWORD}`]: apiError(
+      429,
+      'too_many_attempts',
+      'Too many attempts. Try again in a few minutes.',
+    ),
+  })
+  const { user } = renderApp('/app/settings')
+  const form = within(await screen.findByRole('form', { name: 'Change password' }))
+
+  await user.type(form.getByLabelText('Current password'), 'the old one')
+  await user.type(form.getByLabelText('New password'), 'a better one')
+  await user.click(form.getByRole('button', { name: 'Change password' }))
+
+  await waitFor(() =>
+    expect(passwordStatus()).toHaveTextContent('Too many attempts. Try again in a few minutes.'),
+  )
+  expect(form.getByLabelText('Current password')).not.toHaveAttribute('aria-invalid')
+})
+
 // ------------------------------------------------------------ delete account
 
 async function openDialog(user: ReturnType<typeof renderApp>['user']) {
@@ -160,6 +182,26 @@ test('a wrong password keeps the account and is said at the password field', asy
   expect(password).toHaveAccessibleDescription('That isn’t your current password.')
   expect(screen.getByRole('dialog')).toBeVisible()
   expect(screen.getByRole('main')).toBeInTheDocument()
+})
+
+test('too many wrong passwords keep the account and say so in the dialog', async () => {
+  fakeApi({
+    ...SESSION,
+    [`POST ${DELETE}`]: apiError(
+      429,
+      'too_many_attempts',
+      'Too many attempts. Try again in a few minutes.',
+    ),
+  })
+  const { user } = renderApp('/app/settings')
+  const dialog = await openDialog(user)
+
+  await user.type(dialog.getByLabelText(/Type “delete my account”/), 'delete my account')
+  await user.type(dialog.getByLabelText('Your password'), 'not it')
+  await user.click(dialog.getByRole('button', { name: 'Delete my account' }))
+
+  expect(await dialog.findByText('Too many attempts. Try again in a few minutes.')).toBeVisible()
+  expect(screen.getByRole('dialog')).toBeVisible()
 })
 
 test('deleting the account lands on the home page, which says it is done', async () => {

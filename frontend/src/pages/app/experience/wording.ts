@@ -29,7 +29,7 @@ export function documentDates(doc: DocumentSummary): string {
   return replaced ? `${added}, replaced ${formatDate(doc.updatedAt)}` : added
 }
 
-/** "12 lines, waiting to be processed." */
+/** "12 lines, all waiting to be processed.", "12 lines: 10 processed, 2 couldn’t be processed." */
 export function linesProgress({ lineCount, lineStatus }: DocumentSummary): string {
   const lines = lineCount === 1 ? '1 line' : `${lineCount} lines`
   if (lineStatus.pending === lineCount) {
@@ -37,11 +37,24 @@ export function linesProgress({ lineCount, lineStatus }: DocumentSummary): strin
       ? `${lines}, waiting to be processed.`
       : `${lines}, all waiting to be processed.`
   }
+  if (lineStatus.embedded === lineCount) {
+    return lineCount === 1 ? `${lines}, processed.` : `${lines}, all processed.`
+  }
   const parts = []
   if (lineStatus.embedded) parts.push(`${lineStatus.embedded} processed`)
   if (lineStatus.pending) parts.push(`${lineStatus.pending} waiting to be processed`)
   if (lineStatus.failed) parts.push(`${lineStatus.failed} couldn’t be processed`)
   return `${lines}: ${parts.join(', ')}.`
+}
+
+/** Announced when a document's last waiting line is done. */
+export function settledNews({ title, lineCount, lineStatus }: DocumentSummary): string {
+  if (lineStatus.failed > 0) {
+    return `“${title}”: ${lineStatus.failed} of ${lineCount} lines couldn’t be processed.`
+  }
+  return lineCount === 1
+    ? `“${title}”: its line is processed.`
+    : `“${title}”: all ${lineCount} lines are processed.`
 }
 
 /** Said when the API can't be reached or fails on its side. */

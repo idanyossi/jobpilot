@@ -57,6 +57,7 @@ type api struct {
 	t      *testing.T
 	srv    *httptest.Server
 	pool   *pgxpool.Pool
+	store  *experience.Store
 	clock  *clock
 	cookie string // the session cookie's name
 }
@@ -100,10 +101,11 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	if err != nil {
 		t.Fatal(err)
 	}
+	store := experience.NewStore(p)
 	h, err := server.New(server.Deps{
 		DB:           p,
 		Auth:         svc,
-		Experience:   experience.NewStore(p),
+		Experience:   store,
 		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		CORSOrigins:  []string{devOrigin},
 		CookieSecure: !o.insecureCookie,
@@ -117,7 +119,7 @@ func newAPI(t *testing.T, allow []string, opts ...options) *api {
 	if o.insecureCookie {
 		name = insecureCookie
 	}
-	return &api{t: t, srv: srv, pool: p, clock: c, cookie: name}
+	return &api{t: t, srv: srv, pool: p, store: store, clock: c, cookie: name}
 }
 
 // newEmail returns an address no other test uses, so tests can share a database.

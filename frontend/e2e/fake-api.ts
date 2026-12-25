@@ -12,8 +12,18 @@ type Options = {
 }
 
 // The signed-in reader's one Experience document (made up), at the id the
-// route list uses (./routes.ts). Long enough to check wrapping and reflow.
+// route list uses (./routes.ts). Long enough to check wrapping and reflow, with
+// a line in each status, so the checks see every mark, a reason and the retry.
 const SECTION = 'Kettleby Freight — Senior Backend Engineer, 2023–present'
+const STATUSES = [
+  { status: 'embedded' },
+  {
+    status: 'failed',
+    failure:
+      'The model that processes your lines didn’t answer as expected. Try again in a few minutes.',
+  },
+  { status: 'pending' },
+]
 const LINES = [
   [
     SECTION,
@@ -26,7 +36,7 @@ const LINES = [
   position,
   section,
   text,
-  status: 'pending',
+  ...STATUSES[position],
 }))
 const SUMMARY = {
   id: 1,
@@ -35,7 +45,7 @@ const SUMMARY = {
   createdAt: '2026-12-03T12:00:00Z',
   updatedAt: '2026-12-03T12:00:00Z',
   lineCount: LINES.length,
-  lineStatus: { pending: LINES.length, embedded: 0, failed: 0 },
+  lineStatus: { pending: 1, embedded: 1, failed: 1 },
 }
 const DOCUMENT = {
   ...SUMMARY,

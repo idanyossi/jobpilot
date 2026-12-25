@@ -45,7 +45,8 @@ var (
 	ErrNotFound     = errors.New("experience: no such document for this user")
 )
 
-// Line statuses, as the embedding pipeline (#59) moves them.
+// Line statuses. A pending line is in the embedding queue (queue.go); a Worker
+// moves it to embedded or failed, and Retry moves a failed one back.
 const (
 	StatusPending  = "pending"
 	StatusEmbedded = "embedded"
@@ -88,8 +89,10 @@ type StoredLine struct {
 	Section  string
 	Text     string
 	Status   string
-	// Why embedding failed, when Status is failed.
+	// Why embedding failed, as a sentence for the user, when Status is failed.
 	Failure string
+	// The model that made the line's vector, when Status is embedded.
+	Model string
 }
 
 // DB is the part of a pgx pool this package uses. Begin runs a document and
@@ -104,10 +107,13 @@ type DB interface {
 // Store reads and writes Experience documents.
 type Store struct {
 	db DB
+	// queued holds one signal when lines were queued since a Worker last
+	// looked. A second signal adds nothing, so it is dropped (see wake).
+	queued chan struct{}
 }
 
 // NewStore builds a Store on a pool.
-func NewStore(db DB) *Store { return &Store{db: db} }
+func NewStore(db DB) *Store { return &Store{db: db, queued: make(chan struct{}, 1)} }
 
 // clean checks a draft and returns it tidied (title trimmed) with its lines.
 func (d Draft) clean() (Draft, []Line, error) {
@@ -168,6 +174,7 @@ func (s *Store) Create(ctx context.Context, userID int64, draft Draft) (Document
 	if err != nil {
 		return Document{}, err
 	}
+	s.wake()
 	return s.Get(ctx, userID, id)
 }
 
@@ -198,6 +205,7 @@ func (s *Store) Replace(ctx context.Context, userID, id int64, draft Draft) (Doc
 	if err != nil {
 		return Document{}, err
 	}
+	s.wake()
 	return s.Get(ctx, userID, id)
 }
 
@@ -273,17 +281,47 @@ func (s *Store) Get(ctx context.Context, userID, id int64) (Document, error) {
 	}
 
 	rows, err := s.db.Query(ctx, `
-		SELECT id, position, section, text, status, coalesce(failure, '')
+		SELECT id, position, section, text, status,
+			coalesce(failure, ''), coalesce(embedding_model, '')
 		FROM experience_lines WHERE document_id = $1 ORDER BY position`, id)
 	if err != nil {
 		return Document{}, err
 	}
 	doc.Lines, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (StoredLine, error) {
 		var l StoredLine
-		err := row.Scan(&l.ID, &l.Position, &l.Section, &l.Text, &l.Status, &l.Failure)
+		err := row.Scan(&l.ID, &l.Position, &l.Section, &l.Text, &l.Status, &l.Failure, &l.Model)
 		return l, err
 	})
 	return doc, err
+}
+
+// Retry puts a document's failed lines back in the embedding queue and
+// returns the document. With no failed lines it changes nothing.
+func (s *Store) Retry(ctx context.Context, userID, id int64) (Document, error) {
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		// Locking the document first, as Replace and Delete do, makes the
+		// three take turns instead of deadlocking over its lines.
+		var found int
+		err := tx.QueryRow(ctx, `
+			SELECT 1 FROM documents
+			WHERE id = $1 AND user_id = $2 AND kind IN ('resume', 'project')
+			FOR NO KEY UPDATE`, id, userID).Scan(&found)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			UPDATE experience_lines SET status = 'pending', failure = NULL
+			WHERE document_id = $1 AND status = 'failed'`, id)
+		return err
+	})
+	if err != nil {
+		return Document{}, err
+	}
+	s.wake()
+	return s.Get(ctx, userID, id)
 }
 
 // Delete removes one of the user's documents. Its lines, and their vectors,

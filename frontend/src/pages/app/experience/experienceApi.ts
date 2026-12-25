@@ -4,7 +4,7 @@ import { api } from '../../../api'
 
 export type Kind = 'resume' | 'project'
 
-/** Where a line is in the embedding pipeline. Everything is pending until #59. */
+/** Where a line is in the embedding pipeline. Pending is waiting, embedded is ready. */
 export type LineStatus = 'pending' | 'embedded' | 'failed'
 
 /** An Experience document in the list: no text, no lines, just their count. */
@@ -27,6 +27,7 @@ export type ExperienceLine = {
   section: string
   text: string
   status: LineStatus
+  /** Why it failed, as a sentence for the reader. */
   failure?: string
 }
 
@@ -50,6 +51,11 @@ export function replaceDocument(id: number, draft: Draft) {
     method: 'PUT',
     body: JSON.stringify(draft),
   })
+}
+
+/** Sends the document's failed lines to be processed again. */
+export function retryDocument(id: number) {
+  return api<{ document: ExperienceDocument }>(`${documentPath(id)}/retry`, { method: 'POST' })
 }
 
 export function deleteDocument(id: number) {

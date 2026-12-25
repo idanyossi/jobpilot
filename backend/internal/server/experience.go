@@ -33,6 +33,7 @@ type ExperienceStore interface {
 	Replace(ctx context.Context, userID, id int64, d experience.Draft) (experience.Document, error)
 	List(ctx context.Context, userID int64) ([]experience.Summary, error)
 	Get(ctx context.Context, userID, id int64) (experience.Document, error)
+	Retry(ctx context.Context, userID, id int64) (experience.Document, error)
 	Delete(ctx context.Context, userID, id int64) error
 }
 
@@ -49,6 +50,7 @@ func (e experienceRoutes) mount(r chi.Router) {
 	r.Get("/experience/documents/{id}", e.get)
 	r.Put("/experience/documents/{id}", e.replace)
 	r.Delete("/experience/documents/{id}", e.remove)
+	r.Post("/experience/documents/{id}/retry", e.retry)
 }
 
 // ---------------------------------------------------------------- JSON shapes
@@ -163,6 +165,21 @@ func (e experienceRoutes) replace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	doc, err := e.store.Replace(r.Context(), user.ID, id, draft)
+	if err != nil {
+		e.storeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"document": toDocumentJSON(doc)})
+}
+
+// retry queues the document's failed lines again.
+func (e experienceRoutes) retry(w http.ResponseWriter, r *http.Request) {
+	user, _ := userFrom(r.Context())
+	id, ok := documentID(w, r)
+	if !ok {
+		return
+	}
+	doc, err := e.store.Retry(r.Context(), user.ID, id)
 	if err != nil {
 		e.storeError(w, r, err)
 		return

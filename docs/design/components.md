@@ -46,7 +46,7 @@ The one link without an underline is the header's "JobPilot" wordmark, which is 
 
 ## TextButton
 
-[`TextButton.tsx`](../../frontend/src/components/TextButton.tsx) (#58). A `<button>` that looks and moves like a standalone `TextLink`: for a secondary action on this page, beside the primary `Button`, such as "Delete" on a document or "Keep it" in the delete dialog. It's the answer to "there is no secondary button": a second action reads as a link-weight choice, not a second button. Its `type` is `button` unless you say `submit`. 48 px tall to tap.
+[`TextButton.tsx`](../../frontend/src/components/TextButton.tsx) (#58). A `<button>` that looks and moves like a standalone `TextLink`: for a secondary action on this page, beside the primary `Button`, such as "Delete" or "Process again" on a document or "Keep it" in the delete dialog. It's the answer to "there is no secondary button": a second action reads as a link-weight choice, not a second button. Its `type` is `button` unless you say `submit`. 48 px tall to tap.
 
 ## TextField
 

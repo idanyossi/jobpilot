@@ -2,6 +2,14 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-25: processing progress (ticket #59)
+
+Experience lines are now processed in the background, and the Experience pages show it. No colour, token or component changed. Details in [README.md](README.md#experience-pages).
+
+- **Line marks:** the dashed circle (waiting) is joined by a tick (processed) and an exclamation mark (couldn’t be processed). The legend lists only the marks on the sheet.
+- **Failures** are said in plain text with their reason and "Process again". Not in Error red, which stays for form errors.
+- **Live progress:** counts update in place; only the outcome is announced.
+
 ## 2026-12-14: Experience pages (ticket #58)
 
 The first pages of the signed-in app with real content. No colour or token value changed. Details in [README.md](README.md#experience-pages).

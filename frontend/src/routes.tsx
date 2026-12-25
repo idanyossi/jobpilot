@@ -6,6 +6,9 @@ import AccessibilityPageHe from './pages/AccessibilityPageHe'
 import DocumentFormPage from './pages/app/experience/DocumentFormPage'
 import DocumentPage from './pages/app/experience/DocumentPage'
 import ExperiencePage from './pages/app/ExperiencePage'
+import PostingFormPage from './pages/app/postings/PostingFormPage'
+import PostingPage from './pages/app/postings/PostingPage'
+import PostingsPage from './pages/app/PostingsPage'
 import SettingsPage from './pages/app/SettingsPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
@@ -50,6 +53,10 @@ export function AppRoutes() {
         <Route path="/app/experience/new" element={<DocumentFormPage mode="add" />} />
         <Route path="/app/experience/:id" element={<DocumentPage />} />
         <Route path="/app/experience/:id/replace" element={<DocumentFormPage mode="replace" />} />
+        <Route path="/app/postings" element={<PostingsPage />} />
+        <Route path="/app/postings/new" element={<PostingFormPage mode="add" />} />
+        <Route path="/app/postings/:id" element={<PostingPage />} />
+        <Route path="/app/postings/:id/edit" element={<PostingFormPage mode="edit" />} />
         <Route path="/app/settings" element={<SettingsPage />} />
         <Route path="/app/*" element={<NotFoundPage />} />
       </Route>

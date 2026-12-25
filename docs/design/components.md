@@ -9,6 +9,7 @@ All components use tokens only and native elements. Tap targets are at least 48 
 | [Button and ButtonLink](#button-and-buttonlink) | The one main action in a view |
 | [TextLink](#textlink) | Every other link |
 | [TextButton](#textbutton) | A secondary action on the page, beside the primary button |
+| [ConfirmDelete](#confirmdelete) | "Delete" and its confirmation dialog, for a document or a posting |
 | [TextField](#textfield) | One labelled input, or a textarea (`TextAreaField`) |
 | [Form and FormStatus](#form-and-formstatus) | A form that checks itself, and what it says after a submit |
 | [Surface](#surface) | A sheet of paper lying on the page |
@@ -47,6 +48,10 @@ The one link without an underline is the header's "JobPilot" wordmark, which is 
 ## TextButton
 
 [`TextButton.tsx`](../../frontend/src/components/TextButton.tsx) (#58). A `<button>` that looks and moves like a standalone `TextLink`: for a secondary action on this page, beside the primary `Button`, such as "Delete" or "Process again" on a document or "Keep it" in the delete dialog. It's the answer to "there is no secondary button": a second action reads as a link-weight choice, not a second button. Its `type` is `button` unless you say `submit`. 48 px tall to tap.
+
+## ConfirmDelete
+
+[`ConfirmDelete.tsx`](../../frontend/src/components/ConfirmDelete.tsx) (#79, taken from the Experience document page). A "Delete" `TextButton` and its confirmation in a native modal `<dialog>`: it traps focus, closes on Escape and returns focus to "Delete". Focus starts on "Keep it", so Enter can't delete by accident. Pass the `question`, the words under it (`children`), the `confirm` and `confirming` labels, `remove` (the API call) and `onDeleted` (leave the page). A 404 counts as already deleted; another failure is said in the dialog, and the reader can try again.
 
 ## TextField
 

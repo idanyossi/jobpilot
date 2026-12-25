@@ -4,7 +4,7 @@ import Container from '../../components/Container'
 import type { HomeNotice } from '../../session/session'
 
 const MESSAGE =
-  'Your account is deleted. Your email, password, sessions and experience documents are gone from JobPilot, and you’re logged out.'
+  'Your account is deleted. Your email, password, sessions, experience documents and job postings are gone from JobPilot, and you’re logged out.'
 
 /**
  * Tells someone who has just deleted their account that it worked. The

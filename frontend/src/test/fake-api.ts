@@ -11,7 +11,7 @@ type Handler = Reply | ((call: Call) => Reply)
 /**
  * Replaces `fetch` with a fake JobPilot API, so a test drives the real app
  * against answers it chooses. Routes are keyed "METHOD /api/path". Asking who
- * is signed in answers "nobody", and the Experience list is empty, no AI key is saved, unless the
+ * is signed in answers "nobody", and the Experience and job posting lists are empty, no AI key is saved, unless the
  * test says otherwise; anything else not listed fails the test.
  *
  *   const api = fakeApi({ 'POST /api/auth/login': { status: 200, body: { user } } })
@@ -23,6 +23,7 @@ export function fakeApi(routes: Record<string, Handler> = {}) {
   const all: Record<string, Handler> = {
     'GET /api/auth/session': { status: 200, body: { user: null } },
     'GET /api/experience/documents': { status: 200, body: { documents: [] } },
+    'GET /api/postings': { status: 200, body: { postings: [] } },
     'GET /api/account/ai-key': { status: 200, body: { configured: false } },
     ...routes,
   }

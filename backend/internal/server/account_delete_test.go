@@ -14,7 +14,7 @@ import (
 // test below fails when a new table appears that is not listed, so whoever
 // adds one decides how deleting an account reaches it.
 var userTables = []string{
-	"users", "sessions", "documents", "experience_lines", "jobs", "applications", "application_events",
+	"users", "sessions", "documents", "experience_lines", "job_postings", "applications", "application_events",
 }
 
 func TestEveryTableOfUserDataIsKnownToTheDeletionTest(t *testing.T) {
@@ -49,7 +49,7 @@ func (a *api) owned(userID int64) map[string]int {
 		"sessions":           `SELECT count(*) FROM sessions WHERE user_id = $1`,
 		"documents":          `SELECT count(*) FROM documents WHERE user_id = $1`,
 		"experience_lines":   `SELECT count(*) FROM experience_lines WHERE user_id = $1`,
-		"jobs":               `SELECT count(*) FROM jobs WHERE user_id = $1`,
+		"job_postings":       `SELECT count(*) FROM job_postings WHERE user_id = $1`,
 		"applications":       `SELECT count(*) FROM applications WHERE user_id = $1`,
 		"application_events": `SELECT count(*) FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1`,
 	}
@@ -88,15 +88,14 @@ func TestDeletingAnAccountRemovesEverythingItOwned(t *testing.T) {
 		int64(embedded["id"].(float64))).Scan(&userID, &email); err != nil {
 		t.Fatal(err)
 	}
-	// Rows the Experience routes don't make yet: a job, an application and its event.
-	var jobID, applicationID int64
-	if err := a.pool.QueryRow(ctx, `INSERT INTO jobs (user_id, document_id, company, title, match_score)
-		VALUES ($1, (SELECT id FROM documents WHERE user_id = $1 LIMIT 1), 'Kettleby Freight', 'Backend Engineer', 80)
-		RETURNING id`, userID).Scan(&jobID); err != nil {
-		t.Fatal(err)
-	}
-	if err := a.pool.QueryRow(ctx, `INSERT INTO applications (user_id, job_id) VALUES ($1, $2) RETURNING id`,
-		userID, jobID).Scan(&applicationID); err != nil {
+	// A job posting made through its routes; Applications have no routes yet, so
+	// an application and its event are inserted.
+	var postingID, applicationID int64
+	created := b.addPosting(validPosting())
+	expectStatus(t, created, http.StatusCreated)
+	postingID = int64(created.body["posting"].(map[string]any)["id"].(float64))
+	if err := a.pool.QueryRow(ctx, `INSERT INTO applications (user_id, job_posting_id) VALUES ($1, $2) RETURNING id`,
+		userID, postingID).Scan(&applicationID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.pool.Exec(ctx, `INSERT INTO application_events (application_id, to_status, source)

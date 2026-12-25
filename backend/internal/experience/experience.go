@@ -18,8 +18,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Kinds of Experience document. The documents table also allows
-// "job_posting", which milestone 2 uses; this package never reads or writes it.
+// Kinds of Experience document. The documents table holds nothing else: Job
+// postings have their own table (job_postings).
 const (
 	KindResume  = "resume"
 	KindProject = "project"

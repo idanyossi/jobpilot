@@ -2,6 +2,14 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-25: job posting pages (ticket #79)
+
+The reader can save job postings: a list, a page for each, and a form to add and correct. No colour or token changed. Details in [README.md](README.md#job-posting-pages).
+
+- **Header:** "Job postings" joins Experience and Settings.
+- **`ConfirmDelete`:** the delete dialog of the Experience pages, now a shared component that both use.
+- **Text sheet:** a pasted posting is shown as text with its line breaks, never as HTML.
+
 ## 2026-12-25: Settings (ticket #56)
 
 The Settings page has its content: change password and delete account. No colour, token or component changed.

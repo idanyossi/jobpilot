@@ -18,6 +18,7 @@ import (
 	"github.com/idanyossi/jobpilot/backend/internal/db"
 	"github.com/idanyossi/jobpilot/backend/internal/embedders"
 	"github.com/idanyossi/jobpilot/backend/internal/experience"
+	"github.com/idanyossi/jobpilot/backend/internal/postings"
 	"github.com/idanyossi/jobpilot/backend/internal/secrets"
 	"github.com/idanyossi/jobpilot/backend/internal/server"
 )
@@ -88,6 +89,7 @@ func run(log *slog.Logger) error {
 		DB:           pool,
 		Auth:         accounts,
 		Experience:   lines,
+		Postings:     postings.NewStore(pool),
 		AIKey:        keys,
 		Search:       experience.NewSearcher(lines, embedder),
 		Logger:       log,

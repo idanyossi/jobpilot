@@ -54,7 +54,7 @@ export default function DocumentPage() {
           <p>
             {saved === 'added'
               ? 'Added. Check the lines JobPilot found, below.'
-              : 'Replaced. The old lines are gone; check the new ones, below.'}
+              : 'Replaced. Lines that did not change were kept; check the rest, below.'}
           </p>
         )}
         <ProcessingNews docs={doc ? [doc] : []} />

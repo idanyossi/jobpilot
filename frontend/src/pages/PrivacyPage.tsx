@@ -133,8 +133,9 @@ export default function PrivacyPage() {
         below.
       </p>
       <p>
-        Deleting a document deletes its lines and vectors with it, and replacing a document deletes
-        the old lines and their vectors and makes new ones.
+        Deleting a document deletes its lines and vectors with it. Replacing a document keeps the
+        lines whose text and heading did not change, with their vectors, and deletes the others and
+        their vectors; the new lines get new vectors.
       </p>
 
       <h2>Your job postings</h2>

@@ -149,3 +149,24 @@ func TestLoadEmbedder(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadEmbeddingNeedsOnlyTheDatabase(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("JOBPILOT_MASTER_KEY", "")
+	t.Setenv("JOBPILOT_EMBEDDER", " Fake ")
+
+	cfg, err := LoadEmbedding()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DatabaseURL != "postgres://x" || cfg.Embedder != "fake" || cfg.OllamaURL == "" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+
+	t.Setenv("DATABASE_URL", "")
+	t.Setenv("JOBPILOT_OLLAMA_URL", "not a url")
+	_, err = LoadEmbedding()
+	if err == nil || !strings.Contains(err.Error(), "DATABASE_URL") || !strings.Contains(err.Error(), "JOBPILOT_OLLAMA_URL") {
+		t.Fatalf("want both problems reported, got %v", err)
+	}
+}

@@ -47,11 +47,7 @@ type Config struct {
 // If a .env file exists in the working directory or its parent, its values are
 // used for variables that are not already set in the real environment.
 func Load() (Config, error) {
-	for _, p := range []string{".env", "../.env"} {
-		if err := loadDotEnv(p); err == nil {
-			break
-		}
-	}
+	loadDotEnvFiles()
 
 	cfg := Config{
 		Addr:            getenv("JOBPILOT_ADDR", ":8080"),
@@ -97,13 +93,7 @@ func Load() (Config, error) {
 		// A value that doesn't parse leaves the cookie Secure (fail closed).
 		cfg.CookieSecure = secure || err != nil
 	}
-	if cfg.DatabaseURL == "" {
-		errs = append(errs, errors.New("DATABASE_URL is required"))
-	}
-
-	if u, err := url.Parse(cfg.OllamaURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		errs = append(errs, errors.New("JOBPILOT_OLLAMA_URL must be an address like http://127.0.0.1:11434"))
-	}
+	errs = append(errs, checkDatabaseAndEmbedder(cfg)...)
 
 	rawKey := os.Getenv("JOBPILOT_MASTER_KEY")
 	if rawKey == "" {
@@ -121,6 +111,42 @@ func Load() (Config, error) {
 	}
 
 	return cfg, errors.Join(errs...)
+}
+
+// LoadEmbedding reads only what a command that embeds or re-embeds needs: the
+// database and the embedder, read and checked exactly as Load does, so such a
+// command can't disagree with the API about the model. It doesn't ask for the
+// master key or anything else only the API needs.
+func LoadEmbedding() (Config, error) {
+	loadDotEnvFiles()
+	cfg := Config{
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+		Embedder:    strings.ToLower(strings.TrimSpace(getenv("JOBPILOT_EMBEDDER", "ollama"))),
+		OllamaURL:   strings.TrimSpace(getenv("JOBPILOT_OLLAMA_URL", "http://127.0.0.1:11434")),
+	}
+	return cfg, errors.Join(checkDatabaseAndEmbedder(cfg)...)
+}
+
+// loadDotEnvFiles reads the first .env found in the working directory or its
+// parent, for variables not already set.
+func loadDotEnvFiles() {
+	for _, p := range []string{".env", "../.env"} {
+		if err := loadDotEnv(p); err == nil {
+			break
+		}
+	}
+}
+
+// checkDatabaseAndEmbedder is the validation Load and LoadEmbedding share.
+func checkDatabaseAndEmbedder(cfg Config) []error {
+	var errs []error
+	if cfg.DatabaseURL == "" {
+		errs = append(errs, errors.New("DATABASE_URL is required"))
+	}
+	if u, err := url.Parse(cfg.OllamaURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		errs = append(errs, errors.New("JOBPILOT_OLLAMA_URL must be an address like http://127.0.0.1:11434"))
+	}
+	return errs
 }
 
 func getenv(key, fallback string) string {

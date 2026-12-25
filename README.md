@@ -75,9 +75,21 @@ Set `JOBPILOT_EMBEDDER=fake` in `.env`. Everything works except the meaning in s
 
 1. Set `JOBPILOT_EMBEDDER=openai` in `.env` and restart the API.
 2. Each user saves their OpenAI key in **Settings → Your AI key**. The key may be a restricted one: it needs the **Model capabilities** permission (to create embeddings); the **List models** permission is optional.
-3. Lines embedded by the previous model keep their old vectors, which can't be compared with OpenAI's, so search ignores them until they are embedded again. The re-embed command (ticket #62) does that; run it after switching. Lines added after the switch embed with OpenAI at once.
+3. Run `task reembed` (see below). Lines embedded by the previous model keep their old vectors, which can’t be compared with OpenAI’s, so search ignores them until they are embedded again. Lines added after the switch embed with OpenAI at once.
 
 A user with no key, or whose key OpenAI refuses or has no credit left, sees their lines marked failed with the reason (and a pointer to Settings where it helps); **Retry** queues them again. Tests never call OpenAI: they use a fake server.
+
+### Re-embed after switching models
+
+Whenever you change `JOBPILOT_EMBEDDER` (to OpenAI, back to Ollama, or to a new local model), the lines already embedded keep vectors of the old model. Restart the API with the new setting first, then run:
+
+```bash
+task reembed
+```
+
+It reads the same `.env` as the API (it needs only `DATABASE_URL` and the embedder settings, not the master key), puts every embedded line made by a different model back in the queue, and prints how many it queued. Running it again changes nothing and says so. The running API’s worker notices the queued lines within 30 seconds, because the command is a separate process; users can keep working meanwhile. Until a line is embedded again it is missing from search, and the Experience page still lists it as ready: it reads “ready” when it has a vector, not when the vector is from the current model.
+
+Failed lines are left alone, because a failed line has no vector and so no model: the command reports how many there are, and their owners press **Process again**. With OpenAI, users with no key saved will see their re-queued lines fail with a pointer to Settings, as for any new line.
 
 ## Checks and tests
 

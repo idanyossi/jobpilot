@@ -71,6 +71,7 @@ func New(d Deps) (http.Handler, error) {
 			// Routes for signed-in users only; later tickets add theirs here.
 			r.Group(func(r chi.Router) {
 				r.Use(requireUser)
+				accounts.mountAccount(r)
 				experience.mount(r)
 			})
 		})

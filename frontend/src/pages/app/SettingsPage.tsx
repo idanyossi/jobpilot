@@ -1,15 +1,25 @@
-import { CONTACT_EMAIL } from '../legal/legal'
 import AppPage from './AppPage'
+import ChangePassword from './settings/ChangePassword'
+import DeleteAccount from './settings/DeleteAccount'
+import SettingsSection from './settings/SettingsSection'
 
-/** A placeholder until changing the password and deleting the account arrive (#56). */
+/**
+ * The Settings page: one section per setting, each its own component. Add a
+ * new one as another SettingsSection. Delete account stays last, as the
+ * most serious.
+ */
 export default function SettingsPage() {
   return (
     <AppPage heading="Settings">
-      <p className="mt-6 max-w-prose">
-        Changing your password and deleting your account come in a later update. Until then, write
-        to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and the author will do it for
-        you.
-      </p>
+      <div className="mt-12 grid max-w-note gap-16">
+        <SettingsSection heading="Change password">
+          <ChangePassword />
+        </SettingsSection>
+        {/* #57 (Your AI key) adds its SettingsSection here, above Delete account. */}
+        <SettingsSection heading="Delete account">
+          <DeleteAccount />
+        </SettingsSection>
+      </div>
     </AppPage>
   )
 }

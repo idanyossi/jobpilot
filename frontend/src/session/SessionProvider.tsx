@@ -33,8 +33,13 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     setSession({ status: 'signed-out', loggedOutAt: key })
   }, [key])
 
+  const deleted = useCallback(
+    () => setSession({ status: 'signed-out', loggedOutAt: key, accountDeleted: true }),
+    [key],
+  )
+
   return (
-    <SessionContext.Provider value={{ session, signedIn, logOut }}>
+    <SessionContext.Provider value={{ session, signedIn, logOut, deleted }}>
       {children}
     </SessionContext.Provider>
   )

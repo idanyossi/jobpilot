@@ -2,6 +2,14 @@
 
 Dated entries, newest first. Each entry says what changed in the design language and why. Details live in [README.md](README.md).
 
+## 2026-12-25: Settings (ticket #56)
+
+The Settings page has its content: change password and delete account. No colour, token or component changed.
+
+- **Sections:** each setting is a heading with its form under it, in a column as wide as the login form; Delete account is last. A new setting is one more section.
+- **Delete account** reuses the document delete pattern: a native modal `<dialog>` that opens on "Keep my account", asks for a typed phrase and the password, and puts a wrong password at its field.
+- **After deleting,** the home page shows a short notice in a status region, so it is announced.
+
 ## 2026-12-25: search your experience (ticket #60)
 
 The Experience page can search the reader's lines by meaning. No colour, token or component changed. Details in [README.md](README.md#experience-pages).

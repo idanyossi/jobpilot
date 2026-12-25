@@ -21,7 +21,7 @@ export const COORDINATOR = {
 
 /** When each page was last reviewed against the site, as an ISO date. */
 export const LAST_UPDATED = {
-  privacy: '2026-12-14',
+  privacy: '2026-12-25',
   terms: '2026-12-14',
   accessibility: '2026-12-04',
 }

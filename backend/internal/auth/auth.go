@@ -42,6 +42,7 @@ var (
 	ErrInvalidCredentials = errors.New("auth: wrong email or password")
 	ErrSignupRefused      = errors.New("auth: cannot sign up with these details")
 	ErrNoSession          = errors.New("auth: no valid session")
+	ErrWrongPassword      = errors.New("auth: wrong current password")
 )
 
 // DB is the part of a pgx pool (or transaction) this package uses. An
@@ -219,6 +220,73 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	}
 	_, err := s.db.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1`, hashToken(token))
 	return err
+}
+
+// ChangePassword replaces a signed-in user’s password. It needs the current
+// one, and signs out every session of the user except the one with keepToken,
+// so a browser that was left logged in somewhere else loses access.
+//
+// The new hash and the session clean-up are one SQL statement, so either both
+// happen or neither does.
+func (s *Service) ChangePassword(ctx context.Context, userID int64, keepToken, current, next string) error {
+	if len(next) < PasswordMinLength {
+		return ErrPasswordTooShort
+	}
+	if len(next) > passwordMaxLength {
+		return ErrPasswordTooLong
+	}
+	if err := s.checkPassword(ctx, userID, current); err != nil {
+		return err
+	}
+	hash, err := hashPassword(next)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(ctx, `
+		WITH changed AS (
+			UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING id
+		)
+		DELETE FROM sessions
+		WHERE user_id = $1 AND token_hash <> $3 AND EXISTS (SELECT 1 FROM changed)`,
+		userID, hash, hashToken(keepToken))
+	return err
+}
+
+// DeleteAccount removes a signed-in user after checking their password. Every
+// table that holds user data points at users with ON DELETE CASCADE, so this
+// one DELETE removes the user’s documents, lines and vectors, jobs,
+// applications and sessions together, or none of them. A migration that adds
+// a table of user data must do the same; TestDeletingAnAccountRemovesEverything
+// fails when one does not.
+func (s *Service) DeleteAccount(ctx context.Context, userID int64, password string) error {
+	if err := s.checkPassword(ctx, userID, password); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+	return err
+}
+
+// checkPassword is ErrWrongPassword unless password is the user’s own.
+func (s *Service) checkPassword(ctx context.Context, userID int64, password string) error {
+	if len(password) > passwordMaxLength {
+		return ErrWrongPassword
+	}
+	var hash string
+	err := s.db.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, userID).Scan(&hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNoSession // deleted meanwhile
+	}
+	if err != nil {
+		return err
+	}
+	ok, err := verifyPassword(password, hash)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrWrongPassword
+	}
+	return nil
 }
 
 // startSession stores a new session for the user and returns its token. Only
